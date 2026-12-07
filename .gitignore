@@ -1,0 +1,40 @@
+# Binaries
+scanner/bin/
+scanner/qcbom
+*.exe
+*.test
+
+# Go
+scanner/vendor/
+
+# Node / UI
+ui/node_modules/
+ui/dist/
+ui/.vite/
+*.tsbuildinfo
+
+# Local scan outputs
+out/
+*.cbom.json
+report.json
+
+# Env / secrets (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets/
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
+
+# Coverage / tooling
+coverage.out
+coverage.html
+.turbo/
