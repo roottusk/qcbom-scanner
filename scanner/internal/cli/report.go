@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/roottusk/qcbom-scanner/scanner/internal/cbom"
+	"github.com/roottusk/qcbom-scanner/scanner/internal/detect"
 	"github.com/roottusk/qcbom-scanner/scanner/internal/discovery"
 	"github.com/roottusk/qcbom-scanner/scanner/internal/report"
 	nistpqc "github.com/roottusk/qcbom-scanner/scanner/internal/rules/nist_pqc"
@@ -38,7 +39,7 @@ func runReport(args []string) error {
 
 	started := time.Now().UTC()
 	rules := nistpqc.New()
-	evidence, err := discovery.StubScan(target)
+	evidence, err := discovery.Run(target, detect.All())
 	if err != nil {
 		return err
 	}
@@ -61,7 +62,7 @@ func runReport(args []string) error {
 		Surfaces:       []string{"source", "lockfile", "image", "binary"},
 		Findings:       findings,
 		Notes: []string{
-			"report subcommand scaffold: emits the same JSON schema as scan for local use.",
+			"report subcommand: same discovery + nist_pqc pipeline as scan.",
 		},
 	}
 
@@ -71,8 +72,12 @@ func runReport(args []string) error {
 		return err
 	}
 	reportPath := filepath.Join(outDir, "report.json")
+	findingsPath := filepath.Join(outDir, "findings.json")
 	cbomPath := filepath.Join(outDir, "cbom.json")
 	if err := report.WriteJSON(reportPath, rep); err != nil {
+		return err
+	}
+	if err := writeFindingsJSON(findingsPath, findings); err != nil {
 		return err
 	}
 	if err := cbom.WriteJSON(cbomPath, doc); err != nil {
@@ -80,7 +85,7 @@ func runReport(args []string) error {
 	}
 
 	printFindingsSummary(rep)
-	fmt.Printf("\nwrote %s\nwrote %s\n", reportPath, cbomPath)
+	fmt.Printf("\nwrote %s\nwrote %s\nwrote %s\n", reportPath, findingsPath, cbomPath)
 	return nil
 }
 

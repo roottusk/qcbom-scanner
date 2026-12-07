@@ -1,0 +1,7 @@
+{
+  "name": "ts-jwt-fixture",
+  "private": true,
+  "dependencies": {
+    "jsonwebtoken": "^9.0.2"
+  }
+}

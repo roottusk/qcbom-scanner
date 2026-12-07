@@ -1,13 +1,14 @@
-// Package discovery defines multi-surface detector hooks and a stub scanner.
+// Package discovery defines multi-surface detector hooks and scan orchestration.
 //
 // Surfaces (architecture): source, lockfile, image, binary.
-// MVP detectors will cover Python, Java, and TypeScript/JavaScript source
+// MVP detectors cover Python, Java, and TypeScript/JavaScript source
 // (plus ecosystem lockfiles). Image/binary stay as extension points for now.
 package discovery
 
 import (
 	"fmt"
 	"path/filepath"
+	"sort"
 
 	"github.com/roottusk/qcbom-scanner/scanner/internal/rules"
 )
@@ -60,15 +61,84 @@ func (e Evidence) ToFact() rules.Fact {
 }
 
 // Detector is the plugin hook for a surface × ecosystem pair.
-// Real implementations (Python/Java/TS·JS) will replace StubScan later.
 type Detector interface {
 	ID() string
 	Surface() Surface
 	Scan(root string) ([]Evidence, error)
 }
 
-// StubScan returns illustrative evidence so CLI/UI wiring can be exercised
-// before real detectors land. It does not parse source.
+// Run executes detectors against root and merges evidence.
+// Empty detector results are fine; errors from one detector abort the scan.
+func Run(root string, detectors []Detector) ([]Evidence, error) {
+	abs, err := filepath.Abs(root)
+	if err != nil {
+		return nil, err
+	}
+	var all []Evidence
+	for _, d := range detectors {
+		ev, err := d.Scan(abs)
+		if err != nil {
+			return nil, fmt.Errorf("detector %s: %w", d.ID(), err)
+		}
+		all = append(all, ev...)
+	}
+	sort.SliceStable(all, func(i, j int) bool {
+		if all[i].Location.Path != all[j].Location.Path {
+			return all[i].Location.Path < all[j].Location.Path
+		}
+		li, lj := 0, 0
+		if all[i].Location.StartLine != nil {
+			li = *all[i].Location.StartLine
+		}
+		if all[j].Location.StartLine != nil {
+			lj = *all[j].Location.StartLine
+		}
+		if li != lj {
+			return li < lj
+		}
+		return all[i].ID < all[j].ID
+	})
+	return all, nil
+}
+
+// stubEmpty is an image/binary placeholder that returns no evidence.
+type stubEmpty struct {
+	id      string
+	surface Surface
+}
+
+func (s stubEmpty) ID() string       { return s.id }
+func (s stubEmpty) Surface() Surface { return s.surface }
+func (s stubEmpty) Scan(root string) ([]Evidence, error) {
+	_ = root
+	return nil, nil
+}
+
+// ImageStub returns the OCI image surface extension point (no-op for MVP).
+func ImageStub() Detector {
+	return stubEmpty{id: "image.oci", surface: SurfaceImage}
+}
+
+// BinaryStub returns the binary surface extension point (no-op for MVP).
+func BinaryStub() Detector {
+	return stubEmpty{id: "binary.generic", surface: SurfaceBinary}
+}
+
+// DefaultHooks lists surface slots for documentation/tests.
+// Prefer detect.All() for a real scan.
+func DefaultHooks() []Detector {
+	return []Detector{
+		stubEmpty{id: "source.python", surface: SurfaceSource},
+		stubEmpty{id: "source.java", surface: SurfaceSource},
+		stubEmpty{id: "source.typescript", surface: SurfaceSource},
+		stubEmpty{id: "lockfile.multi", surface: SurfaceLockfile},
+		ImageStub(),
+		BinaryStub(),
+	}
+}
+
+// StubScan kept for backward-compatible unit tests; prefer Run + detect.All.
+// Deprecated: returns illustrative hard-coded evidence (not path-aware).
 func StubScan(root string) ([]Evidence, error) {
 	repo := filepath.Base(root)
 	line42 := 42
@@ -113,33 +183,4 @@ func StubScan(root string) ([]Evidence, error) {
 			RawSignals: map[string]string{"api": "JCA", "alg": "ML-KEM-768"},
 		},
 	}, nil
-}
-
-// Ensure stub detectors satisfy the interface for future registration.
-var _ Detector = stubDetector{}
-
-type stubDetector struct {
-	id      string
-	surface Surface
-}
-
-func (s stubDetector) ID() string       { return s.id }
-func (s stubDetector) Surface() Surface { return s.surface }
-func (s stubDetector) Scan(root string) ([]Evidence, error) {
-	_ = root
-	return nil, fmt.Errorf("detector %s not implemented (scaffold hook)", s.id)
-}
-
-// DefaultHooks lists intended MVP + extension detector slots.
-func DefaultHooks() []Detector {
-	return []Detector{
-		stubDetector{id: "source.python", surface: SurfaceSource},
-		stubDetector{id: "source.java", surface: SurfaceSource},
-		stubDetector{id: "source.typescript", surface: SurfaceSource},
-		stubDetector{id: "lockfile.npm", surface: SurfaceLockfile},
-		stubDetector{id: "lockfile.pip", surface: SurfaceLockfile},
-		stubDetector{id: "lockfile.maven", surface: SurfaceLockfile},
-		stubDetector{id: "image.oci", surface: SurfaceImage},
-		stubDetector{id: "binary.generic", surface: SurfaceBinary},
-	}
 }

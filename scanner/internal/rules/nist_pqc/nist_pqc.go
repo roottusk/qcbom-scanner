@@ -18,10 +18,10 @@ import (
 
 const (
 	rulesetID      = "nist_pqc"
-	rulesetVersion = "0.0.1"
+	rulesetVersion = "0.1.0"
 )
 
-// Rules implements rules.Ruleset for NIST PQC readiness (scaffold heuristics).
+// Rules implements rules.Ruleset for NIST PQC readiness.
 type Rules struct{}
 
 // New returns the versioned nist_pqc pack.
@@ -31,10 +31,10 @@ func (r *Rules) ID() string      { return rulesetID }
 func (r *Rules) Version() string { return rulesetVersion }
 
 // Evaluate maps a crypto Fact to a NIST PQC readiness Verdict.
-// Scaffold only — real parameter-set tables come with detector work.
 func (r *Rules) Evaluate(fact rules.Fact) rules.Verdict {
 	name := strings.ToUpper(strings.TrimSpace(fact.CryptoName))
 	param := strings.ToUpper(strings.TrimSpace(fact.ParamSet))
+	prim := strings.ToLower(strings.TrimSpace(fact.Primitive))
 
 	switch {
 	case isQuantumVulnerablePublicKey(name, param):
@@ -50,9 +50,19 @@ func (r *Rules) Evaluate(fact rules.Fact) rules.Verdict {
 	case isNISTPQC(name, param):
 		return rules.Verdict{
 			Readiness: rules.VerdictPQCReady,
-			Title:     fmt.Sprintf("%s aligns with NIST PQC naming (scaffold)", displayName(fact)),
+			Title:     fmt.Sprintf("%s aligns with NIST PQC naming", displayName(fact)),
 			Rationale: fmt.Sprintf(
-				"%s looks like a NIST-standardized PQC algorithm/parameter set under this stub ruleset. Full parameter validation lands with real detectors.",
+				"%s looks like a NIST-standardized PQC algorithm/parameter set. Full parameter validation may tighten in later ruleset versions.",
+				displayName(fact),
+			),
+			ComplianceTags: []string{},
+		}
+	case isInformationalClassical(name, param, prim):
+		return rules.Verdict{
+			Readiness: rules.VerdictInformational,
+			Title:     fmt.Sprintf("%s is classical (not a NIST PQC public-key concern)", displayName(fact)),
+			Rationale: fmt.Sprintf(
+				"%s is classical symmetric/hash/KDF (or a crypto library hint). NIST PQC readiness primarily targets quantum-vulnerable public-key schemes; this is recorded for inventory.",
 				displayName(fact),
 			),
 			ComplianceTags: []string{},
@@ -60,8 +70,8 @@ func (r *Rules) Evaluate(fact rules.Fact) rules.Verdict {
 	default:
 		return rules.Verdict{
 			Readiness:      rules.VerdictUnknown,
-			Title:          fmt.Sprintf("Unrecognized crypto %q (scaffold)", displayName(fact)),
-			Rationale:      "Stub ruleset could not classify this fact. Real detectors will supply richer signals.",
+			Title:          fmt.Sprintf("Unrecognized crypto %q", displayName(fact)),
+			Rationale:      "Ruleset could not classify this fact with current heuristics. Enrich detector signals or extend nist_pqc mappings.",
 			ComplianceTags: []string{},
 		}
 	}
@@ -105,6 +115,26 @@ func isNISTPQC(name, param string) bool {
 		"ML-DSA", "MLDSA", "DILITHIUM",
 		"SLH-DSA", "SLHDSA", "SPHINCS",
 		"FN-DSA", "FNDSA", "FALCON",
+	}
+	blob := name + " " + param
+	for _, n := range needles {
+		if strings.Contains(blob, n) {
+			return true
+		}
+	}
+	return false
+}
+
+func isInformationalClassical(name, param, prim string) bool {
+	switch prim {
+	case "symmetric", "hash", "kdf", "library":
+		return true
+	}
+	needles := []string{
+		"AES", "AES-GCM", "AES/GCM", "CHACHA", "SHA-256", "SHA256", "SHA-384", "SHA-512",
+		"BCRYPT", "ARGON2", "SCRYPT", "PBKDF", "HMAC",
+		"CRYPTOGRAPHY", "BOUNCYCASTLE", "CRYPTO-JS", "LIBSODIUM", "NODE-FORGE",
+		"JWT", "WEBCRYPTO",
 	}
 	blob := name + " " + param
 	for _, n := range needles {

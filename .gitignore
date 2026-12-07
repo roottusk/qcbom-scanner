@@ -15,8 +15,10 @@ ui/.vite/
 
 # Local scan outputs
 out/
+scanner/out/
 *.cbom.json
 report.json
+findings.json
 
 # Env / secrets (never commit)
 .env

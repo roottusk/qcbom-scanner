@@ -33,3 +33,15 @@ func TestDefaultHooksCoverSurfaces(t *testing.T) {
 		}
 	}
 }
+
+func TestImageBinaryStubsEmpty(t *testing.T) {
+	for _, d := range []Detector{ImageStub(), BinaryStub()} {
+		ev, err := d.Scan(".")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(ev) != 0 {
+			t.Fatalf("%s should return empty", d.ID())
+		}
+	}
+}
