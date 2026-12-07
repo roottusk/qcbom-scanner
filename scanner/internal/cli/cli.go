@@ -1,0 +1,49 @@
+package cli
+
+import (
+	"fmt"
+	"strings"
+)
+
+const version = "0.0.1-scaffold"
+
+// Execute routes CLI subcommands. Args are os.Args[1:].
+func Execute(args []string) error {
+	if len(args) == 0 {
+		printUsage()
+		return fmt.Errorf("missing subcommand")
+	}
+
+	switch args[0] {
+	case "scan":
+		return runScan(args[1:])
+	case "report":
+		return runReport(args[1:])
+	case "version", "--version", "-V":
+		fmt.Printf("qcbom %s\n", version)
+		return nil
+	case "help", "--help", "-h":
+		printUsage()
+		return nil
+	default:
+		printUsage()
+		return fmt.Errorf("unknown subcommand %q", args[0])
+	}
+}
+
+func printUsage() {
+	fmt.Print(strings.TrimSpace(`
+qcbom — Cryptographic Bill of Materials scanner (scaffold)
+
+Usage:
+  qcbom scan   <path> [--out <dir>]   Run a stub scan; write JSON report + CBOM
+  qcbom report <path> [--out <dir>]   Emit a stub findings report for a local path
+  qcbom version                       Print CLI version
+  qcbom help                          Show this help
+
+MVP notes:
+  - Detectors are stubs; real Python/Java/TS·JS discovery comes next.
+  - Readiness verdicts use the versioned nist_pqc ruleset interface.
+  - CNSA compliance tags are reserved for a later enterprise phase.
+`) + "\n")
+}
