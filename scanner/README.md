@@ -14,6 +14,8 @@ Get-Content .\out\python-rsa\findings.json
 
 Fixtures: `testdata/fixtures/{python-rsa,java-tls,ts-jwt,mixed-lockfile,clean-nocrrypto}`.
 
+After a scan, inspect `cbom.json` for CycloneDX cryptography registry refs (`algorithmFamily` + `externalReferences`) on mapped algorithms (RSA, ECDSA, AES, …). Mapping lives in `internal/cbom/registry/mapping.json` (offline embed; unmapped names stay local and do not fail the scan).
+
 ## Packages
 
 | Package | Role |
@@ -22,4 +24,5 @@ Fixtures: `testdata/fixtures/{python-rsa,java-tls,ts-jwt,mixed-lockfile,clean-no
 | `internal/discovery` | Evidence model + `Run` orchestration |
 | `internal/rules/nist_pqc` | Facts → readiness verdicts |
 | `internal/report` | CLI/UI findings JSON |
-| `internal/cbom` | CycloneDX-shaped placeholder |
+| `internal/cbom` | CycloneDX CBOM + registry refs |
+| `internal/cbom/registry` | Offline algorithm → CycloneDX registry family map |

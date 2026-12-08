@@ -75,7 +75,7 @@ Outputs per scan:
 
 - `report.json` — full CLI report (UI-shaped findings + metadata)
 - `findings.json` — findings array only
-- `cbom.json` — CycloneDX-shaped CBOM placeholder
+- `cbom.json` — CycloneDX CBOM with cryptography registry refs when mapped (`algorithmFamily` + `externalReferences`; see `scanner/internal/cbom/registry/`)
 
 ## CLI (local scan / report)
 

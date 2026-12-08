@@ -1,0 +1,101 @@
+{
+  "provenance": {
+    "registryURL": "https://cyclonedx.org/registry/cryptography/",
+    "defsURL": "https://github.com/CycloneDX/specification/blob/master/schema/cryptography-defs.json",
+    "defsLastUpdated": "2026-02-24T00:00:00Z",
+    "curatedAt": "2026-12-07",
+    "refreshNotes": "Optional offline refresh: download cryptography-defs.json from CycloneDX/specification, confirm algorithm family strings in algorithms[].family, then update entries below. Scan time never fetches the network — this file is embedded."
+  },
+  "entries": [
+    {
+      "localNames": ["RSA", "RS256", "RS384", "RS512"],
+      "family": "RSASSA-PKCS1",
+      "patternHint": "RSA-PKCS1-1.5[-{hashAlgorithm}][-{keyLength}]",
+      "note": "Detectors often emit bare RSA / JWT RS*; registry has no plain RSA family, so MVP maps to RSASSA-PKCS1 (PKCS#1 v1.5 signatures)."
+    },
+    {
+      "localNames": ["PS256", "PS384", "PS512"],
+      "family": "RSASSA-PSS",
+      "patternHint": "RSA-PSS[-{hashAlgorithm}][-{maskGenAlgorithm}][-{saltLength}][-{keyLength}]",
+      "note": "JWT PS* algorithms map to RSASSA-PSS."
+    },
+    {
+      "localNames": ["ECDSA", "ES256", "ES384", "ES512"],
+      "family": "ECDSA",
+      "patternHint": "ECDSA[-{ellipticCurve}][-{hashAlgorithm}]",
+      "note": "Direct registry family match for ECDSA and JWT ES*."
+    },
+    {
+      "localNames": ["ECDH", "ECDHE"],
+      "family": "ECDH",
+      "patternHint": "ECDH[E][-{ellipticCurve}]",
+      "note": "Elliptic-curve Diffie–Hellman key agreement."
+    },
+    {
+      "localNames": ["AES", "AES-GCM", "AES/GCM"],
+      "family": "AES",
+      "patternHint": "AES[-(128|192|256)][-(GCM|CCM|CBC|…)]",
+      "note": "AES and AES-GCM detections map to the AES family."
+    },
+    {
+      "localNames": ["SHA-1", "SHA1"],
+      "family": "SHA-1",
+      "patternHint": "SHA-1",
+      "note": "Direct registry family match."
+    },
+    {
+      "localNames": ["SHA-256", "SHA256", "SHA-384", "SHA384", "SHA-512", "SHA512", "SHA-224", "SHA224"],
+      "family": "SHA-2",
+      "patternHint": "SHA-(224|256|384|512|512/224|512/256)",
+      "note": "SHA-2 family covers common digest lengths emitted by detectors."
+    },
+    {
+      "localNames": ["SHA3-256", "SHA3-384", "SHA3-512", "SHAKE128", "SHAKE256"],
+      "family": "SHA-3",
+      "patternHint": "SHA3-(224|256|384|512) | SHAKE(128|256)",
+      "note": "SHA-3 / SHAKE map to the SHA-3 family."
+    },
+    {
+      "localNames": ["ChaCha20", "CHACHA", "ChaCha20-Poly1305"],
+      "family": "ChaCha20",
+      "patternHint": "ChaCha20 | ChaCha20-Poly1305",
+      "note": "ChaCha20 stream / AEAD family."
+    },
+    {
+      "localNames": ["HMAC", "HMAC-SHA256"],
+      "family": "HMAC",
+      "patternHint": "HMAC[-{hashAlgorithm}][-{tagLength}]",
+      "note": "HMAC family."
+    },
+    {
+      "localNames": ["PBKDF2"],
+      "family": "PBKDF2",
+      "patternHint": "PBKDF2[-{hashAlgorithm}][-{iterations}][-{dkLen}]",
+      "note": "PBKDF2 KDF family."
+    },
+    {
+      "localNames": ["bcrypt"],
+      "family": "bcrypt",
+      "patternHint": "bcrypt[-{cost}]",
+      "note": "Direct registry family match."
+    },
+    {
+      "localNames": ["ML-KEM", "ML-KEM-512", "ML-KEM-768", "ML-KEM-1024"],
+      "family": "ML-KEM",
+      "patternHint": "ML-KEM-(512|768|1024)",
+      "note": "NIST FIPS 203."
+    },
+    {
+      "localNames": ["ML-DSA", "ML-DSA-44", "ML-DSA-65", "ML-DSA-87"],
+      "family": "ML-DSA",
+      "patternHint": "ML-DSA-(44|65|87)",
+      "note": "NIST FIPS 204."
+    },
+    {
+      "localNames": ["SLH-DSA"],
+      "family": "SLH-DSA",
+      "patternHint": "SLH-DSA-(SHA2|SHAKE)-(128s|128f|192s|192f|256s|256f)",
+      "note": "NIST FIPS 205."
+    }
+  ]
+}
