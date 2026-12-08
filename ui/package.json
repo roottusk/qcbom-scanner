@@ -3,12 +3,13 @@
   "private": true,
   "version": "0.0.1",
   "type": "module",
-  "description": "QCBOM Scanner SaaS UI scaffold — findings list (mock data)",
+  "description": "QCBOM Scanner SaaS UI — browse local findings.json reports",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit --pretty false",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "refresh-findings": "node ./scripts/refresh-findings.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",

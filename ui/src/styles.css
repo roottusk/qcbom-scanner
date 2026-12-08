@@ -169,6 +169,119 @@ a {
   font-family: var(--font-mono);
 }
 
+.toolbar {
+  display: grid;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+  padding: 0.95rem 1rem;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.source-controls,
+.filters,
+.custom-url-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 10rem;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.field.grow {
+  flex: 1 1 12rem;
+}
+
+.field span {
+  letter-spacing: 0.02em;
+}
+
+.field select,
+.field input,
+.custom-url-form button,
+.ghost-btn {
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.field select,
+.field input {
+  padding: 0.5rem 0.65rem;
+  min-height: 2.35rem;
+}
+
+.custom-url-form button {
+  padding: 0.5rem 0.9rem;
+  min-height: 2.35rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--brand);
+  border-color: var(--brand);
+  cursor: pointer;
+}
+
+.custom-url-form button:hover {
+  filter: brightness(1.05);
+}
+
+.ghost-btn {
+  padding: 0.5rem 0.85rem;
+  min-height: 2.35rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ghost-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ghost-btn:not(:disabled):hover {
+  background: var(--brand-soft);
+}
+
+.source-meta {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.error-text {
+  color: var(--warn);
+}
+
+.line-cell {
+  white-space: nowrap;
+  width: 4.5rem;
+}
+
+.empty-cell {
+  padding: 1.5rem 1rem !important;
+}
+
+.empty-title {
+  margin: 0 0 0.35rem;
+  font-weight: 600;
+}
+
+.empty-body {
+  margin: 0 0 0.75rem;
+  color: var(--ink-muted);
+  max-width: 40rem;
+  line-height: 1.5;
+}
+
 .table-wrap {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -321,5 +434,20 @@ a {
   .topbar {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .stats {
+    width: 100%;
+  }
+
+  .filters,
+  .source-controls,
+  .custom-url-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .field {
+    min-width: 0;
   }
 }
