@@ -20,6 +20,9 @@ scanner/out/
 report.json
 findings.json
 
+# Temporary personal learning notes (not product)
+learning/
+
 # Env / secrets (never commit)
 .env
 .env.*
