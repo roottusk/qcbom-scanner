@@ -12,6 +12,7 @@ const fixtureDirs: Record<string, string> = {
   "python-rsa": "python-rsa",
   "java-tls": "java-tls",
   "ts-jwt": "ts-jwt",
+  "go-crypto": "go-crypto",
   "clean-nocrrypto": "clean",
 };
 

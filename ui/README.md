@@ -21,6 +21,7 @@ npm run refresh-findings
 npm run refresh-findings -- python-rsa
 npm run refresh-findings -- java-tls
 npm run refresh-findings -- ts-jwt
+npm run refresh-findings -- go-crypto
 npm run refresh-findings -- clean
 ```
 
@@ -40,7 +41,7 @@ Open **http://127.0.0.1:5173/findings**.
 
 ## Switching scans in the UI
 
-- **Source** dropdown: `public/findings.json` (default), or live fixture outs `python-rsa`, `java-tls`, `ts-jwt`, `clean-nocrrypto` (served in dev from `../scanner/out` via Vite middleware).
+- **Source** dropdown: `public/findings.json` (default), or live fixture outs `python-rsa`, `java-tls`, `ts-jwt`, `go-crypto`, `clean-nocrrypto` (served in dev from `../scanner/out` via Vite middleware).
 - **Custom URL**: any path Vite can fetch (e.g. `/fixtures/ts-jwt/findings.json`).
 - **Filters**: verdict, algorithm/name text, file path text.
 

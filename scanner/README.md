@@ -12,7 +12,7 @@ go build -o bin\qcbom.exe .\cmd\qcbom
 Get-Content .\out\python-rsa\findings.json
 ```
 
-Fixtures: `testdata/fixtures/{python-rsa,java-tls,ts-jwt,mixed-lockfile,clean-nocrrypto}`.
+Fixtures: `testdata/fixtures/{python-rsa,java-tls,ts-jwt,go-crypto,mixed-lockfile,clean-nocrrypto}`.
 
 After a scan, inspect `cbom.json` for CycloneDX cryptography registry refs (`algorithmFamily` + `externalReferences`) on mapped algorithms (RSA, ECDSA, AES, …). Mapping lives in `internal/cbom/registry/mapping.json` (offline embed; unmapped names stay local and do not fail the scan).
 
@@ -20,7 +20,7 @@ After a scan, inspect `cbom.json` for CycloneDX cryptography registry refs (`alg
 
 | Package | Role |
 |---------|------|
-| `internal/detect` | MVP detectors (Python, Java, TS/JS, lockfile) |
+| `internal/detect` | MVP detectors (Python, Java, TS/JS, Go, lockfile) |
 | `internal/discovery` | Evidence model + `Run` orchestration |
 | `internal/rules/nist_pqc` | Facts → readiness verdicts |
 | `internal/report` | CLI/UI findings JSON |

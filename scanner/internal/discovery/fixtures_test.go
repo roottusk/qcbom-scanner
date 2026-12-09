@@ -146,6 +146,47 @@ func TestFixtureTSJWT(t *testing.T) {
 	}
 }
 
+func TestFixtureGoCrypto(t *testing.T) {
+	ev := scanFixture(t, "go-crypto")
+	if len(ev) < 3 {
+		t.Fatalf("expected at least 3 evidences, got %d %#v", len(ev), names(ev))
+	}
+	if !hasCrypto(ev, "RSA") {
+		t.Fatalf("expected RSA, got %#v", names(ev))
+	}
+	if !hasCrypto(ev, "ECDSA") {
+		t.Fatalf("expected ECDSA, got %#v", names(ev))
+	}
+	if !hasCrypto(ev, "TLS") {
+		t.Fatalf("expected TLS, got %#v", names(ev))
+	}
+	if !hasPathContaining(ev, "rsa_sign.go") {
+		t.Fatal("expected rsa_sign.go")
+	}
+	if !hasPathContaining(ev, "ecdsa_sign.go") {
+		t.Fatal("expected ecdsa_sign.go")
+	}
+	if !hasPathContaining(ev, "tls_server.go") {
+		t.Fatal("expected tls_server.go")
+	}
+
+	r := nistpqc.New()
+	foundNotReady := false
+	for _, e := range ev {
+		v := r.Evaluate(e.ToFact())
+		switch e.CryptoName {
+		case "RSA", "ECDSA":
+			if v.Readiness != rules.VerdictNotPQCReady {
+				t.Fatalf("%s => %s want not_pqc_ready", e.CryptoName, v.Readiness)
+			}
+			foundNotReady = true
+		}
+	}
+	if !foundNotReady {
+		t.Fatal("expected at least one not_pqc_ready verdict for RSA/ECDSA")
+	}
+}
+
 func TestFixtureMixedLockfile(t *testing.T) {
 	ev := scanFixture(t, "mixed-lockfile")
 	if len(ev) < 2 {
