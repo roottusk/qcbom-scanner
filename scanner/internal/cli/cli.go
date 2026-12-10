@@ -5,7 +5,9 @@ import (
 	"strings"
 )
 
-const version = "0.1.0-discovery"
+// Version is the CLI version string. GoReleaser overrides it via:
+// -X github.com/roottusk/qcbom-scanner/scanner/internal/cli.Version={{.Version}}
+var Version = "0.1.0-discovery"
 
 // Execute routes CLI subcommands. Args are os.Args[1:].
 func Execute(args []string) error {
@@ -20,7 +22,7 @@ func Execute(args []string) error {
 	case "report":
 		return runReport(args[1:])
 	case "version", "--version", "-V":
-		fmt.Printf("qcbom %s\n", version)
+		fmt.Printf("qcbom %s\n", Version)
 		return nil
 	case "help", "--help", "-h":
 		printUsage()

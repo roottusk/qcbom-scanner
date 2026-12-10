@@ -120,6 +120,16 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173) — findings page with mock 
 - **Retain clones** in SaaS (encrypted, org-isolated) — not implemented here.
 - **OSS-friendly:** no secrets in the repo; signed releases planned (see `SECURITY.md`).
 
+## Releases (binaries)
+
+Tagged releases publish multi-platform `qcbom` binaries via GoReleaser (see `.goreleaser.yaml` and `.github/workflows/release.yml`).
+
+1. On a commit you want to ship: `git tag vX.Y.Z` (semver; use `v0.1.0-rc.1` for prereleases).
+2. Push the tag: `git push origin vX.Y.Z` — that creates the GitHub Release and attaches archives + `checksums.txt`.
+3. Download binaries from the repo **Releases** page, or build from source (`git clone` / checkout the tag, or GitHub’s source archive).
+
+Local dry-run (optional): from the repo root, `goreleaser release --snapshot --clean` (does not publish).
+
 ## What is intentionally out of scope here
 
 Real GitHub App ingestion, production auth, database, deploy, and deep image/binary analysis.

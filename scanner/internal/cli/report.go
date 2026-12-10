@@ -52,7 +52,7 @@ func runReport(args []string) error {
 
 	rep := report.Report{
 		SchemaVersion:  report.SchemaVersion,
-		ScannerVersion: version,
+		ScannerVersion: Version,
 		Mode:           "cli",
 		TargetPath:     target,
 		StartedAt:      started,
@@ -66,7 +66,7 @@ func runReport(args []string) error {
 		},
 	}
 
-	doc := cbom.Placeholder(target, version, findings)
+	doc := cbom.Placeholder(target, Version, findings)
 
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return err

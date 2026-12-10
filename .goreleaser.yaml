@@ -1,0 +1,46 @@
+# GoReleaser config for the qcbom CLI (scanner/ Go module).
+# Tag push (v*) runs .github/workflows/release.yml → GitHub Release + archives.
+version: 2
+
+project_name: qcbom-scanner
+
+builds:
+  - id: qcbom
+    dir: scanner
+    main: ./cmd/qcbom
+    binary: qcbom
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -X github.com/roottusk/qcbom-scanner/scanner/internal/cli.Version={{.Version}}
+
+archives:
+  - id: default
+    formats:
+      - tar.gz
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^ci:"
+
+release:
+  prerelease: auto

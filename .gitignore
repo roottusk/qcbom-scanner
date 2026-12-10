@@ -43,3 +43,6 @@ secrets/
 coverage.out
 coverage.html
 .turbo/
+
+# GoReleaser local output
+/dist/
