@@ -1,6 +1,7 @@
 /**
  * Finding line-item shape — mirrors scanner/internal/report Finding JSON.
- * readiness_verdict is judged by the nist_pqc ruleset in MVP.
+ * readiness_verdict is NIST PQC classification metadata for migration
+ * planning (inventory framing); wire enums stay stable for consumers.
  */
 export type ReadinessVerdict =
   | "pqc_ready"

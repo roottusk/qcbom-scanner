@@ -13,7 +13,7 @@ export function Shell() {
           <span className="brand-mark" aria-hidden />
           <div>
             <p className="brand-name">QCBOM Scanner</p>
-            <p className="brand-sub">NIST PQC readiness · scaffold</p>
+            <p className="brand-sub">Crypto inventory · migration planning</p>
           </div>
         </div>
         <div className="topbar-actions">
@@ -31,7 +31,7 @@ export function Shell() {
               className={pathname.startsWith("/findings") ? "nav-link active" : "nav-link"}
               to="/findings"
             >
-              Findings
+              Inventory
             </Link>
             <Link className="nav-link muted" to="/login">
               Sign in

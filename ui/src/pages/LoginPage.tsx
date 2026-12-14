@@ -24,8 +24,8 @@ export function LoginPage() {
         <p className="eyebrow">QCBOM Scanner</p>
         <h1>Sign in</h1>
         <p className="lede">
-          Tool runners will see findings for orgs they administer. This page is a UI shell only —
-          no credentials are accepted or stored.
+          Tool runners will see the crypto inventory for orgs they administer. This page is a UI
+          shell only — no credentials are accepted or stored.
         </p>
         <form className="login-form" onSubmit={onSubmit}>
           <label>

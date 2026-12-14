@@ -1,6 +1,6 @@
 import type { Finding } from "../types/finding";
 
-/** Mock findings matching the CLI stub report shape (repo, file, line, verdict, rationale). */
+/** Mock findings matching the CLI report shape (repo, file, line, classification, rationale). */
 export const mockFindings: Finding[] = [
   {
     finding_id: "fnd_ev_stub_jwt_rs256",
@@ -15,9 +15,9 @@ export const mockFindings: Finding[] = [
     readiness_verdict: "not_pqc_ready",
     ruleset: "nist_pqc",
     compliance_tags: [],
-    title: "RS256/RSA-2048 is quantum-vulnerable under NIST PQC policy",
+    title: "RS256/RSA-2048 in inventory — classical public-key (migration planning)",
     rationale:
-      "RS256/RSA-2048 (RSA-2048) is classical public-key cryptography. Shor's algorithm would break it at sufficient scale; migrate toward NIST PQC primitives (e.g. ML-KEM, ML-DSA, SLH-DSA).",
+      "RS256/RSA-2048 (RSA-2048) is classical public-key cryptography in the inventory. Under the NIST PQC classification this is migration debt to plan against (e.g. toward ML-KEM, ML-DSA, SLH-DSA) — not an urgent vulnerability claim.",
     status: "open",
   },
   {
@@ -33,9 +33,9 @@ export const mockFindings: Finding[] = [
     readiness_verdict: "not_pqc_ready",
     ruleset: "nist_pqc",
     compliance_tags: [],
-    title: "ECDSA/P-256 is quantum-vulnerable under NIST PQC policy",
+    title: "ECDSA/P-256 in inventory — classical public-key (migration planning)",
     rationale:
-      "ECDSA/P-256 (P-256) is classical public-key cryptography. Shor's algorithm would break it at sufficient scale; migrate toward NIST PQC primitives (e.g. ML-KEM, ML-DSA, SLH-DSA).",
+      "ECDSA/P-256 (P-256) is classical public-key cryptography in the inventory. Under the NIST PQC classification this is migration debt to plan against (e.g. toward ML-KEM, ML-DSA, SLH-DSA) — not an urgent vulnerability claim.",
     status: "open",
   },
   {
@@ -51,9 +51,9 @@ export const mockFindings: Finding[] = [
     readiness_verdict: "pqc_ready",
     ruleset: "nist_pqc",
     compliance_tags: [],
-    title: "ML-KEM/ML-KEM-768 aligns with NIST PQC naming (scaffold)",
+    title: "ML-KEM/ML-KEM-768 matches NIST PQC naming in inventory",
     rationale:
-      "ML-KEM/ML-KEM-768 looks like a NIST-standardized PQC algorithm/parameter set under this stub ruleset. Full parameter validation lands with real detectors.",
+      "ML-KEM/ML-KEM-768 looks like a NIST-standardized PQC algorithm/parameter set. Full parameter validation may tighten in later ruleset versions.",
     status: "open",
   },
 ];

@@ -1,11 +1,14 @@
 // Package rules defines the facts → verdicts boundary.
 //
 // Detectors emit Facts (what crypto was found). Versioned policy packs
-// (e.g. nist_pqc) produce Verdicts (is it post-quantum ready?).
+// (e.g. nist_pqc) classify inventory items for migration planning under a
+// NIST PQC lens. Enum values stay stable for consumers; UI/CLI presentation
+// should lead with inventory + migration debt, not urgent risk.
 // CNSA packs will plug in later without changing detectors.
 package rules
 
-// ReadinessVerdict is the MVP judgment vocabulary (NIST PQC lens).
+// ReadinessVerdict is the MVP classification vocabulary (NIST PQC lens).
+// Keep wire values stable; map to friendlier labels in UI/CLI display.
 type ReadinessVerdict string
 
 const (

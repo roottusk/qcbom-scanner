@@ -1,8 +1,9 @@
 // Command qcbom is the QCBOM Scanner CLI.
 //
 // Plain language: this tool walks a local path (or later a GitHub clone),
-// finds cryptographic usage, builds a Cryptographic Bill of Materials (CBOM),
-// and judges each finding against a NIST PQC readiness ruleset.
+// inventories cryptographic usage, builds a Cryptographic Bill of Materials
+// (CBOM), and classifies each finding for migration planning under a NIST PQC
+// ruleset — inventory + debt, not urgent “quantum risk right now.”
 package main
 
 import (

@@ -1,6 +1,6 @@
 # QCBOM Scanner
 
-Scan repositories for **cryptographic usage**, emit a **CBOM** (Cryptographic Bill of Materials), and list **findings** that are not ready under a **NIST PQC** policy.
+Scan repositories for **cryptographic usage**, emit a **CBOM** (Cryptographic Bill of Materials), and build a **crypto inventory** with migration-planning classification under a **NIST PQC** lens — planning debt, not urgent “quantum risk right now.”
 
 This repository is an early **MVP**: Go CLI with real static detectors for Python / Java / TypeScript·JavaScript / Go (+ lockfile hints), fixture-based local tests, and a React UI shell. GitHub org ingestion is not implemented yet.
 
@@ -9,11 +9,11 @@ This repository is an early **MVP**: Go CLI with real static detectors for Pytho
 | Term | Meaning |
 |------|---------|
 | **PQC** | Post-quantum cryptography — algorithms meant to resist large quantum computers. |
-| **NIST PQC** | NIST’s standards for those algorithms (e.g. ML-KEM, ML-DSA, SLH-DSA). **MVP readiness uses this policy.** |
+| **NIST PQC** | NIST’s standards for those algorithms (e.g. ML-KEM, ML-DSA, SLH-DSA). **MVP inventory classification uses this policy.** |
 | **CNSA** | NSA algorithm suites for National Security Systems. Related to NIST PQC but **not the same**; tagging comes later. |
 | **CBOM** | Inventory of crypto assets (algorithms, keys, protocols) — like an SBOM, but for crypto. We target **CycloneDX** CBOM. |
-| **Finding** | A UI/CLI line item: *where* crypto was found + *whether* it is NIST PQC–ready + a short rationale. |
-| **Detector vs rule** | Detectors emit *facts* (e.g. “RSA at file:line”). The `nist_pqc` ruleset emits *judgments* (e.g. `not_pqc_ready`). |
+| **Finding** | An inventory line item: *where* crypto was found + NIST PQC *classification* for migration planning + a short rationale. |
+| **Detector vs rule** | Detectors emit *facts* (e.g. “RSA at file:line”). The `nist_pqc` ruleset classifies them (e.g. `not_pqc_ready` → shown as migration debt). |
 
 ## Repository layout
 
@@ -94,7 +94,7 @@ go build -o bin/qcbom ./cmd/qcbom
 What you get today:
 
 - **Real static discovery** for Python, Java, TS/JS, and Go source + light lockfile hints (image/binary stubs are empty).
-- **`nist_pqc` verdicts** (`not_pqc_ready` for RSA/ECDSA-style finds; informational for AES/SHA/library hints).
+- **`nist_pqc` classification** (`not_pqc_ready` → migration debt for RSA/ECDSA-style finds; informational inventory notes for AES/SHA/library hints).
 - **JSON findings report** matching the UI line-item shape.
 - **Minimal CycloneDX CBOM placeholder** documenting the intended `cryptoProperties` schema.
 

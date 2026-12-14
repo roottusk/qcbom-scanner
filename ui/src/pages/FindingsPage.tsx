@@ -14,12 +14,13 @@ const ALL_VERDICTS: ReadinessVerdict[] = [
   "unknown",
 ];
 
+/** Inventory-first labels; wire enums (readiness_verdict) stay unchanged. */
 const verdictLabel: Record<ReadinessVerdict, string> = {
-  pqc_ready: "PQC ready",
-  not_pqc_ready: "Not PQC ready",
-  conditionally_ready: "Conditionally ready",
-  unknown: "Unknown",
-  informational: "Informational",
+  pqc_ready: "NIST PQC aligned",
+  not_pqc_ready: "Migration debt",
+  conditionally_ready: "Conditional",
+  unknown: "Unclassified",
+  informational: "Inventory note",
 };
 
 type LoadState = "loading" | "ready" | "error";
@@ -132,7 +133,7 @@ export function FindingsPage() {
     return true;
   });
 
-  const needsFix = findings.filter((f) => f.readiness_verdict === "not_pqc_ready").length;
+  const migrationDebt = findings.filter((f) => f.readiness_verdict === "not_pqc_ready").length;
   const sourceLabel =
     sourceId === "custom"
       ? activeUrl
@@ -142,20 +143,21 @@ export function FindingsPage() {
     <section className="findings">
       <header className="page-header">
         <div>
-          <h1>Findings</h1>
+          <h1>Crypto inventory</h1>
           <p className="lede">
-            Line items judged under the <code>nist_pqc</code> ruleset. Browse any local{" "}
-            <code>findings.json</code> from a scan.
+            What cryptography showed up in the scan, classified for migration planning under{" "}
+            <code>nist_pqc</code>. Browse any local <code>findings.json</code> — this is inventory
+            and planning debt, not an urgent vulnerability feed.
           </p>
         </div>
         <dl className="stats">
           <div>
-            <dt>Total</dt>
+            <dt>Inventory</dt>
             <dd>{loadState === "loading" ? "…" : findings.length}</dd>
           </div>
           <div>
-            <dt>Needs fix</dt>
-            <dd>{loadState === "loading" ? "…" : needsFix}</dd>
+            <dt>Migration debt</dt>
+            <dd>{loadState === "loading" ? "…" : migrationDebt}</dd>
           </div>
           <div>
             <dt>Showing</dt>
@@ -207,17 +209,17 @@ export function FindingsPage() {
           ) : null}
         </p>
 
-        <div className="filters" role="search" aria-label="Filter findings">
+        <div className="filters" role="search" aria-label="Filter inventory">
           <label className="field">
-            <span>Verdict</span>
+            <span>Classification</span>
             <select
               value={verdictFilter}
               onChange={(e) =>
                 setVerdictFilter(e.target.value as "all" | ReadinessVerdict)
               }
-              aria-label="Filter by verdict"
+              aria-label="Filter by classification"
             >
-              <option value="all">All verdicts</option>
+              <option value="all">All classifications</option>
               {ALL_VERDICTS.map((v) => (
                 <option key={v} value={v}>
                   {verdictLabel[v]}
@@ -257,28 +259,28 @@ export function FindingsPage() {
         </div>
       </div>
 
-      <div className="table-wrap" role="region" aria-label="Findings list">
+      <div className="table-wrap" role="region" aria-label="Crypto inventory list">
         <table className="findings-table">
           <thead>
             <tr>
               <th scope="col">File</th>
               <th scope="col">Line</th>
               <th scope="col">Algorithm</th>
-              <th scope="col">Verdict</th>
-              <th scope="col">Rationale</th>
+              <th scope="col">Classification</th>
+              <th scope="col">Notes</th>
             </tr>
           </thead>
           <tbody>
             {loadState === "loading" ? (
               <tr>
                 <td colSpan={5} className="empty-cell">
-                  Loading findings…
+                  Loading inventory…
                 </td>
               </tr>
             ) : loadState === "error" ? (
               <tr>
                 <td colSpan={5} className="empty-cell">
-                  <p className="empty-title">Could not load findings</p>
+                  <p className="empty-title">Could not load inventory</p>
                   <p className="empty-body">
                     {error}. Copy a scan report to <code>ui/public/findings.json</code>, pick a
                     fixture from the Source menu, or enter a custom URL. See the UI README for
@@ -289,7 +291,7 @@ export function FindingsPage() {
             ) : findings.length === 0 ? (
               <tr>
                 <td colSpan={5} className="empty-cell">
-                  <p className="empty-title">No findings in this report</p>
+                  <p className="empty-title">No crypto in this inventory</p>
                   <p className="empty-body">
                     This <code>findings.json</code> is empty (for example a clean / no-crypto scan).
                     Switch source or run a scan that emits detections.
@@ -299,9 +301,9 @@ export function FindingsPage() {
             ) : filtered.length === 0 ? (
               <tr>
                 <td colSpan={5} className="empty-cell">
-                  <p className="empty-title">No findings match these filters</p>
+                  <p className="empty-title">No inventory items match these filters</p>
                   <p className="empty-body">
-                    {findings.length} finding{findings.length === 1 ? "" : "s"} loaded — try clearing
+                    {findings.length} item{findings.length === 1 ? "" : "s"} loaded — try clearing
                     filters or broadening the algorithm / path search.
                   </p>
                   <button type="button" className="ghost-btn" onClick={clearFilters}>
