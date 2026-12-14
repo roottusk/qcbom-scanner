@@ -13,6 +13,7 @@ const fixtureDirs: Record<string, string> = {
   "java-tls": "java-tls",
   "ts-jwt": "ts-jwt",
   "go-crypto": "go-crypto",
+  "csharp-crypto": "csharp-crypto",
   "clean-nocrrypto": "clean",
 };
 

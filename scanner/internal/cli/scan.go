@@ -58,7 +58,7 @@ func runScan(args []string) error {
 		Surfaces:       []string{"source", "lockfile", "image", "binary"},
 		Findings:       findings,
 		Notes: []string{
-			"Crypto discovery MVP: Python, Java, TS/JS source + lockfile hints.",
+			"Crypto discovery MVP: Python, Java, TS/JS, Go, C# source + lockfile hints.",
 			"Image/binary detectors are stubs (empty).",
 			"compliance_tags are empty in MVP; CNSA packs arrive in an enterprise phase.",
 		},
