@@ -1,8 +1,10 @@
-// Package nist_pqc is the MVP readiness ruleset.
+// Package nist_pqc is the MVP classification ruleset for crypto inventory.
 //
 // Plain language: NIST PQC is NIST's family of quantum-resistant public-key
-// standards (ML-KEM, ML-DSA, SLH-DSA, …). This pack flags classical public-key
-// usage (RSA, ECDSA, …) as not PQC-ready and recognizes known NIST PQC names.
+// standards (ML-KEM, ML-DSA, SLH-DSA, …). This pack inventories classical
+// public-key usage (RSA, ECDSA, …) as migration planning debt under that
+// classification and recognizes known NIST PQC names. It does not claim
+// urgent “quantum risk right now.”
 //
 // CNSA 1.0/2.0 is a *different* NSA suite for National Security Systems — it
 // overlaps NIST PQC but is not a subset. CNSA tagging is a later enterprise
@@ -21,7 +23,7 @@ const (
 	rulesetVersion = "0.1.0"
 )
 
-// Rules implements rules.Ruleset for NIST PQC readiness.
+// Rules implements rules.Ruleset for NIST PQC inventory classification.
 type Rules struct{}
 
 // New returns the versioned nist_pqc pack.
@@ -30,19 +32,21 @@ func New() *Rules { return &Rules{} }
 func (r *Rules) ID() string      { return rulesetID }
 func (r *Rules) Version() string { return rulesetVersion }
 
-// Evaluate maps a crypto Fact to a NIST PQC readiness Verdict.
+// Evaluate maps a crypto Fact to a NIST PQC inventory Verdict.
+// Enum values (e.g. not_pqc_ready) stay stable for schema consumers; titles
+// and rationales describe inventory + migration planning, not CVE urgency.
 func (r *Rules) Evaluate(fact rules.Fact) rules.Verdict {
 	name := strings.ToUpper(strings.TrimSpace(fact.CryptoName))
 	param := strings.ToUpper(strings.TrimSpace(fact.ParamSet))
 	prim := strings.ToLower(strings.TrimSpace(fact.Primitive))
 
 	switch {
-	case isQuantumVulnerablePublicKey(name, param):
+	case isClassicalPublicKeyMigrationCandidate(name, param):
 		return rules.Verdict{
 			Readiness: rules.VerdictNotPQCReady,
-			Title:     fmt.Sprintf("%s is quantum-vulnerable under NIST PQC policy", displayName(fact)),
+			Title:     fmt.Sprintf("%s in inventory — classical public-key (migration planning)", displayName(fact)),
 			Rationale: fmt.Sprintf(
-				"%s (%s) is classical public-key cryptography. Shor's algorithm would break it at sufficient scale; migrate toward NIST PQC primitives (e.g. ML-KEM, ML-DSA, SLH-DSA).",
+				"%s (%s) is classical public-key cryptography in the inventory. Under the NIST PQC classification this is migration debt to plan against (e.g. toward ML-KEM, ML-DSA, SLH-DSA) — not an urgent vulnerability claim.",
 				displayName(fact), nullIfEmpty(fact.ParamSet, "unspecified parameters"),
 			),
 			ComplianceTags: []string{},
@@ -50,7 +54,7 @@ func (r *Rules) Evaluate(fact rules.Fact) rules.Verdict {
 	case isNISTPQC(name, param):
 		return rules.Verdict{
 			Readiness: rules.VerdictPQCReady,
-			Title:     fmt.Sprintf("%s aligns with NIST PQC naming", displayName(fact)),
+			Title:     fmt.Sprintf("%s matches NIST PQC naming in inventory", displayName(fact)),
 			Rationale: fmt.Sprintf(
 				"%s looks like a NIST-standardized PQC algorithm/parameter set. Full parameter validation may tighten in later ruleset versions.",
 				displayName(fact),
@@ -60,9 +64,9 @@ func (r *Rules) Evaluate(fact rules.Fact) rules.Verdict {
 	case isInformationalClassical(name, param, prim):
 		return rules.Verdict{
 			Readiness: rules.VerdictInformational,
-			Title:     fmt.Sprintf("%s is classical (not a NIST PQC public-key concern)", displayName(fact)),
+			Title:     fmt.Sprintf("%s recorded for inventory (not a public-key migration item)", displayName(fact)),
 			Rationale: fmt.Sprintf(
-				"%s is classical symmetric/hash/KDF (or a crypto library hint). NIST PQC readiness primarily targets quantum-vulnerable public-key schemes; this is recorded for inventory.",
+				"%s is classical symmetric/hash/KDF (or a crypto library hint). Kept in the inventory for completeness; NIST PQC classification focuses on public-key migration candidates.",
 				displayName(fact),
 			),
 			ComplianceTags: []string{},
@@ -70,8 +74,8 @@ func (r *Rules) Evaluate(fact rules.Fact) rules.Verdict {
 	default:
 		return rules.Verdict{
 			Readiness:      rules.VerdictUnknown,
-			Title:          fmt.Sprintf("Unrecognized crypto %q", displayName(fact)),
-			Rationale:      "Ruleset could not classify this fact with current heuristics. Enrich detector signals or extend nist_pqc mappings.",
+			Title:          fmt.Sprintf("Unrecognized crypto %q — needs inventory review", displayName(fact)),
+			Rationale:      "Ruleset could not classify this fact with current heuristics. Enrich detector signals or extend nist_pqc mappings for the inventory.",
 			ComplianceTags: []string{},
 		}
 	}
@@ -94,7 +98,7 @@ func nullIfEmpty(s, fallback string) string {
 	return s
 }
 
-func isQuantumVulnerablePublicKey(name, param string) bool {
+func isClassicalPublicKeyMigrationCandidate(name, param string) bool {
 	needles := []string{
 		"RSA", "RS256", "RS384", "RS512", "PS256", "PS384", "PS512",
 		"ECDSA", "ECDH", "ECDHE", "ES256", "ES384", "ES512",

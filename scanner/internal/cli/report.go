@@ -123,7 +123,7 @@ func summarizeExisting(path string) error {
 }
 
 func printFindingsSummary(rep report.Report) {
-	fmt.Printf("QCBOM report (schema %s)\n", rep.SchemaVersion)
+	fmt.Printf("QCBOM crypto inventory (schema %s)\n", rep.SchemaVersion)
 	fmt.Printf("  target:   %s\n", rep.TargetPath)
 	fmt.Printf("  ruleset:  %s@%s\n", rep.RulesetID, rep.RulesetVersion)
 	fmt.Printf("  findings: %d\n\n", len(rep.Findings))
@@ -132,8 +132,28 @@ func printFindingsSummary(rep report.Report) {
 		if f.Location.StartLine != nil {
 			line = fmt.Sprintf("%d", *f.Location.StartLine)
 		}
-		fmt.Printf("  [%s] %s\n", f.ReadinessVerdict, f.Title)
+		// Display label only — JSON readiness_verdict enums stay unchanged.
+		fmt.Printf("  [%s] %s\n", verdictDisplayLabel(f.ReadinessVerdict), f.Title)
 		fmt.Printf("      %s:%s  (%s)\n", f.Location.Path, line, f.Repo)
 		fmt.Printf("      %s\n\n", f.Rationale)
+	}
+}
+
+// verdictDisplayLabel maps stable readiness_verdict enums to inventory-first
+// presentation labels for the human CLI summary.
+func verdictDisplayLabel(verdict string) string {
+	switch verdict {
+	case "not_pqc_ready":
+		return "migration debt"
+	case "pqc_ready":
+		return "NIST PQC aligned"
+	case "conditionally_ready":
+		return "conditional"
+	case "informational":
+		return "inventory note"
+	case "unknown":
+		return "unclassified"
+	default:
+		return verdict
 	}
 }

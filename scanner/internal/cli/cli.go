@@ -47,7 +47,8 @@ Usage:
 MVP notes:
   - Detectors: Python, Java, TypeScript/JavaScript source + lockfile hints.
   - Image/binary surfaces are stubs (empty).
-  - Readiness verdicts use the versioned nist_pqc ruleset.
+  - Findings are a crypto inventory with migration-planning classification
+    via the versioned nist_pqc ruleset (not urgent “quantum risk” alerts).
   - CNSA compliance tags are reserved for a later enterprise phase.
 `) + "\n")
 }

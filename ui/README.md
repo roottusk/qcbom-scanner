@@ -1,6 +1,6 @@
 # QCBOM Scanner UI
 
-React + TypeScript findings browser for local `findings.json` scan reports.
+React + TypeScript crypto-inventory browser for local `findings.json` scan reports (migration planning, not urgent PQC risk alerts).
 
 ```bash
 npm install
