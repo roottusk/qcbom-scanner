@@ -1,8 +1,20 @@
 # QCBOM Scanner
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Security Policy](https://img.shields.io/badge/Security-policy-green.svg)](./SECURITY.md)
+[![Latest release](https://img.shields.io/github/v/release/roottusk/qcbom-scanner?display_name=tag&sort=semver)](https://github.com/roottusk/qcbom-scanner/releases)
+
 Scan repositories for **cryptographic usage**, emit a **CBOM** (Cryptographic Bill of Materials), and build a **crypto inventory** with migration-planning classification under a **NIST PQC** lens — planning debt, not urgent “quantum risk right now.”
 
-This repository is an early **MVP**: Go CLI with real static detectors for Python / Java / TypeScript·JavaScript / Go (+ lockfile hints), fixture-based local tests, and a React UI shell. GitHub org ingestion is not implemented yet.
+> **Early inventory MVP** — This is early OSS focused on **crypto inventory and migration planning**, not urgent quantum-risk scoring. Languages covered today: **Python, Java, TypeScript/JavaScript, and Go** (plus light lockfile hints). Scans are **static** (source/lockfile patterns) — incomplete by nature; image/binary analysis is stubbed. Prebuilt binaries and source for **v0.1.0+** are on [Releases](https://github.com/roottusk/qcbom-scanner/releases); you can also build from this tree.
+
+## Docs / Legal
+
+| Doc | What it covers |
+|-----|----------------|
+| [LICENSE](./LICENSE) | MIT — use, modify, and redistribute under the license terms |
+| [SECURITY.md](./SECURITY.md) | How to report vulnerabilities; inventory ≠ guarantee; no secrets in issues |
+| [CONTRIBUTING.md](./CONTRIBUTING.md) | Local fixtures, detectors vs rules, PR expectations |
 
 ## Plain-language glossary
 
@@ -21,8 +33,9 @@ This repository is an early **MVP**: Go CLI with real static detectors for Pytho
 scanner/     Go module — CLI (`qcbom`), detectors, nist_pqc rules, report + CBOM
   testdata/fixtures/   Tiny fake projects for local end-to-end scans
 ui/          TypeScript + React — findings list (mock data) + login placeholder
+LICENSE      MIT
+SECURITY.md  Vulnerability reporting + inventory disclaimer
 CONTRIBUTING.md
-SECURITY.md  Secure distribution / no-secrets expectations
 ```
 
 ## Prerequisites
