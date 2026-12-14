@@ -35,6 +35,11 @@ export const FINDING_SOURCE_OPTIONS: FindingSourceOption[] = [
     url: "/fixtures/go-crypto/findings.json",
   },
   {
+    id: "csharp-crypto",
+    label: "csharp-crypto",
+    url: "/fixtures/csharp-crypto/findings.json",
+  },
+  {
     id: "clean-nocrrypto",
     label: "clean-nocrrypto",
     url: "/fixtures/clean-nocrrypto/findings.json",

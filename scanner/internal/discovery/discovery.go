@@ -1,7 +1,7 @@
 // Package discovery defines multi-surface detector hooks and scan orchestration.
 //
 // Surfaces (architecture): source, lockfile, image, binary.
-// MVP detectors cover Python, Java, and TypeScript/JavaScript source
+// MVP detectors cover Python, Java, TypeScript/JavaScript, Go, and C# source
 // (plus ecosystem lockfiles). Image/binary stay as extension points for now.
 package discovery
 

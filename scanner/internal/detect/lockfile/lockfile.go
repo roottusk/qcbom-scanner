@@ -23,7 +23,10 @@ type hint struct {
 var hints = []hint{
 	{needle: "jsonwebtoken", cryptoName: "JWT", primitive: "signature", paramSet: ""},
 	{needle: `"bcrypt"`, cryptoName: "bcrypt", primitive: "kdf", paramSet: ""},
-	{needle: "cryptography", cryptoName: "cryptography", primitive: "library", paramSet: ""},
+	// Prefer precise needles so NuGet BouncyCastle.Cryptography does not look like pip cryptography.
+	{needle: "cryptography==", cryptoName: "cryptography", primitive: "library", paramSet: ""},
+	{needle: `"cryptography"`, cryptoName: "cryptography", primitive: "library", paramSet: ""},
+	{needle: "cryptography>=", cryptoName: "cryptography", primitive: "library", paramSet: ""},
 	{needle: "pyjwt", cryptoName: "JWT", primitive: "signature", paramSet: ""},
 	{needle: "bouncycastle", cryptoName: "BouncyCastle", primitive: "library", paramSet: ""},
 	{needle: "bcprov-", cryptoName: "BouncyCastle", primitive: "library", paramSet: ""},
@@ -42,9 +45,10 @@ func New() *Detector { return &Detector{} }
 func (d *Detector) ID() string                 { return detectorID }
 func (d *Detector) Surface() discovery.Surface { return discovery.SurfaceLockfile }
 
-// Scan looks at npm/pip/Maven-style manifests.
+// Scan looks at npm/pip/Maven/NuGet-style manifests.
 func (d *Detector) Scan(root string) ([]discovery.Evidence, error) {
 	files, err := walk.Walk(root, walk.Options{
+		Exts: walk.ExtSet(".csproj"),
 		Names: walk.NameSet(
 			"package-lock.json",
 			"package.json",
@@ -59,6 +63,9 @@ func (d *Detector) Scan(root string) ([]discovery.Evidence, error) {
 			"build.gradle.kts",
 			"go.sum",
 			"Cargo.lock",
+			"packages.lock.json",
+			"packages.config",
+			"Directory.Packages.props",
 		),
 	})
 	if err != nil {

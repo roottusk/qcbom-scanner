@@ -45,7 +45,7 @@ Usage:
   qcbom help                          Show this help
 
 MVP notes:
-  - Detectors: Python, Java, TypeScript/JavaScript source + lockfile hints.
+  - Detectors: Python, Java, TypeScript/JavaScript, Go, C# source + lockfile hints.
   - Image/binary surfaces are stubs (empty).
   - Findings are a crypto inventory with migration-planning classification
     via the versioned nist_pqc ruleset (not urgent “quantum risk” alerts).

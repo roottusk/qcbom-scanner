@@ -6,7 +6,7 @@
 
 Scan repositories for **cryptographic usage**, emit a **CBOM** (Cryptographic Bill of Materials), and build a **crypto inventory** with migration-planning classification under a **NIST PQC** lens — planning debt, not urgent “quantum risk right now.”
 
-> **Early inventory MVP** — This is early OSS focused on **crypto inventory and migration planning**, not urgent quantum-risk scoring. Languages covered today: **Python, Java, TypeScript/JavaScript, and Go** (plus light lockfile hints). Scans are **static** (source/lockfile patterns) — incomplete by nature; image/binary analysis is stubbed. Prebuilt binaries and source for **v0.1.0+** are on [Releases](https://github.com/roottusk/qcbom-scanner/releases); you can also build from this tree.
+> **Early inventory MVP** — This is early OSS focused on **crypto inventory and migration planning**, not urgent quantum-risk scoring. Languages covered today: **Python, Java, TypeScript/JavaScript, Go, and C#** (plus light lockfile hints). Scans are **static** (source/lockfile patterns) — incomplete by nature; image/binary analysis is stubbed. Prebuilt binaries and source for **v0.1.0+** are on [Releases](https://github.com/roottusk/qcbom-scanner/releases); you can also build from this tree.
 
 ## Docs / Legal
 
@@ -53,6 +53,7 @@ Fixture repos live under `scanner/testdata/fixtures/` so you can exercise discov
 | `java-tls` | JCA `Cipher` AES-GCM + `KeyPairGenerator` RSA/EC |
 | `ts-jwt` | `jsonwebtoken` RS256 + `createSign('RSA-SHA256')` |
 | `go-crypto` | stdlib `crypto/rsa`, `crypto/ecdsa`, `crypto/tls` |
+| `csharp-crypto` | .NET `System.Security.Cryptography` RSA/ECDSA/AES/SHA/HMAC/ECDH + NuGet BouncyCastle |
 | `mixed-lockfile` | npm / pip / Maven dependency names that imply crypto |
 | `clean-nocrrypto` | No classical crypto (assert empty findings) |
 
@@ -72,6 +73,7 @@ Get-Content .\out\python-rsa\findings.json
 .\bin\qcbom.exe scan .\testdata\fixtures\java-tls --out .\out\java-tls
 .\bin\qcbom.exe scan .\testdata\fixtures\ts-jwt --out .\out\ts-jwt
 .\bin\qcbom.exe scan .\testdata\fixtures\go-crypto --out .\out\go-crypto
+.\bin\qcbom.exe scan .\testdata\fixtures\csharp-crypto --out .\out\csharp-crypto
 .\bin\qcbom.exe scan .\testdata\fixtures\mixed-lockfile --out .\out\mixed-lockfile
 .\bin\qcbom.exe scan .\testdata\fixtures\clean-nocrrypto --out .\out\clean
 ```
@@ -106,7 +108,7 @@ go build -o bin/qcbom ./cmd/qcbom
 
 What you get today:
 
-- **Real static discovery** for Python, Java, TS/JS, and Go source + light lockfile hints (image/binary stubs are empty).
+- **Real static discovery** for Python, Java, TS/JS, Go, and C# source + light lockfile hints (image/binary stubs are empty).
 - **`nist_pqc` classification** (`not_pqc_ready` → migration debt for RSA/ECDSA-style finds; informational inventory notes for AES/SHA/library hints).
 - **JSON findings report** matching the UI line-item shape.
 - **Minimal CycloneDX CBOM placeholder** documenting the intended `cryptoProperties` schema.
@@ -127,7 +129,7 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173) — findings page with mock 
 - **GitHub-only** org ingestion (SaaS path — not in this scaffold).
 - **SaaS UI + first-class CLI** that runs locally and writes a report.
 - **Build stack:** Go scanner core · TypeScript/React UI.
-- **MVP scan targets:** Python, Java, TypeScript/JavaScript, Go (plus hooks for lockfiles / images / binaries).
+- **MVP scan targets:** Python, Java, TypeScript/JavaScript, Go, C# (plus hooks for lockfiles / images / binaries).
 - **MVP policy:** `nist_pqc` only; CNSA tags later.
 - **Auth (later):** default admin, forced first password change; tool runner sees findings.
 - **Retain clones** in SaaS (encrypted, org-isolated) — not implemented here.

@@ -1,9 +1,10 @@
-// Package detect wires MVP language and lockfile detectors (Python, Java, TS/JS, Go).
+// Package detect wires MVP language and lockfile detectors (Python, Java, TS/JS, Go, C#).
 //
 // Image and binary surfaces stay as stubs in the discovery package.
 package detect
 
 import (
+	"github.com/roottusk/qcbom-scanner/scanner/internal/detect/csharp"
 	"github.com/roottusk/qcbom-scanner/scanner/internal/detect/golang"
 	"github.com/roottusk/qcbom-scanner/scanner/internal/detect/java"
 	"github.com/roottusk/qcbom-scanner/scanner/internal/detect/lockfile"
@@ -20,6 +21,7 @@ func Default() []discovery.Detector {
 		java.New(),
 		typescript.New(),
 		golang.New(),
+		csharp.New(),
 		lockfile.New(),
 	}
 }
