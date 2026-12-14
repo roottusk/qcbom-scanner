@@ -2,7 +2,7 @@
 
 Scan repositories for **cryptographic usage**, emit a **CBOM** (Cryptographic Bill of Materials), and list **findings** that are not ready under a **NIST PQC** policy.
 
-This repository is an early **MVP scaffold**: wiring for a Go CLI + React UI, stub detectors, and a versioned `nist_pqc` rules interface. Real GitHub org ingestion and production detectors are not implemented yet.
+This repository is an early **MVP**: Go CLI with real static detectors for Python / Java / TypeScript·JavaScript / Go (+ lockfile hints), fixture-based local tests, and a React UI shell. GitHub org ingestion is not implemented yet.
 
 ## Plain-language glossary
 
@@ -13,11 +13,13 @@ This repository is an early **MVP scaffold**: wiring for a Go CLI + React UI, st
 | **CNSA** | NSA algorithm suites for National Security Systems. Related to NIST PQC but **not the same**; tagging comes later. |
 | **CBOM** | Inventory of crypto assets (algorithms, keys, protocols) — like an SBOM, but for crypto. We target **CycloneDX** CBOM. |
 | **Finding** | A UI/CLI line item: *where* crypto was found + *whether* it is NIST PQC–ready + a short rationale. |
+| **Detector vs rule** | Detectors emit *facts* (e.g. “RSA at file:line”). The `nist_pqc` ruleset emits *judgments* (e.g. `not_pqc_ready`). |
 
 ## Repository layout
 
 ```
-scanner/     Go module — CLI (`qcbom`), discovery hooks, nist_pqc rules, report + CBOM stubs
+scanner/     Go module — CLI (`qcbom`), detectors, nist_pqc rules, report + CBOM
+  testdata/fixtures/   Tiny fake projects for local end-to-end scans
 ui/          TypeScript + React — findings list (mock data) + login placeholder
 CONTRIBUTING.md
 SECURITY.md  Secure distribution / no-secrets expectations
@@ -28,29 +30,71 @@ SECURITY.md  Secure distribution / no-secrets expectations
 - **Go** 1.22+
 - **Node.js** 20+ and npm (for the UI)
 
-## CLI (local scan / report)
+## Test with fixtures
+
+Fixture repos live under `scanner/testdata/fixtures/` so you can exercise discovery without a GitHub org.
+
+| Fixture | What it plants |
+|---------|----------------|
+| `python-rsa` | `cryptography` / PyCrypto RSA + ECDSA |
+| `java-tls` | JCA `Cipher` AES-GCM + `KeyPairGenerator` RSA/EC |
+| `ts-jwt` | `jsonwebtoken` RS256 + `createSign('RSA-SHA256')` |
+| `go-crypto` | stdlib `crypto/rsa`, `crypto/ecdsa`, `crypto/tls` |
+| `mixed-lockfile` | npm / pip / Maven dependency names that imply crypto |
+| `clean-nocrrypto` | No classical crypto (assert empty findings) |
+
+### PowerShell (Windows)
 
 From the repo root:
+
+```powershell
+cd E:\qcbom-scanner\scanner
+go test ./...
+go build -o bin\qcbom.exe .\cmd\qcbom
+
+.\bin\qcbom.exe scan .\testdata\fixtures\python-rsa --out .\out\python-rsa
+Get-Content .\out\python-rsa\findings.json
+
+# Optional: other fixtures
+.\bin\qcbom.exe scan .\testdata\fixtures\java-tls --out .\out\java-tls
+.\bin\qcbom.exe scan .\testdata\fixtures\ts-jwt --out .\out\ts-jwt
+.\bin\qcbom.exe scan .\testdata\fixtures\go-crypto --out .\out\go-crypto
+.\bin\qcbom.exe scan .\testdata\fixtures\mixed-lockfile --out .\out\mixed-lockfile
+.\bin\qcbom.exe scan .\testdata\fixtures\clean-nocrrypto --out .\out\clean
+```
+
+### bash / macOS / Linux
+
+```bash
+cd scanner
+go test ./...
+go build -o bin/qcbom ./cmd/qcbom
+./bin/qcbom scan ./testdata/fixtures/python-rsa --out ./out/python-rsa
+cat ./out/python-rsa/findings.json
+```
+
+Outputs per scan:
+
+- `report.json` — full CLI report (UI-shaped findings + metadata)
+- `findings.json` — findings array only
+- `cbom.json` — CycloneDX CBOM with cryptography registry refs when mapped (`algorithmFamily` + `externalReferences`; see `scanner/internal/cbom/registry/`)
+
+## CLI (local scan / report)
 
 ```bash
 cd scanner
 go test ./...
 go build -o bin/qcbom ./cmd/qcbom
 
-# Stub scan of any local directory → out/report.json + out/cbom.json
 ./bin/qcbom scan /path/to/repo --out ./out
-
-# Same stub pipeline, prints a human summary and writes JSON
 ./bin/qcbom report /path/to/repo --out ./out
-
-# Summarize an existing report without rescanning
 ./bin/qcbom report --from ./out/report.json
 ```
 
 What you get today:
 
-- **Stub evidence** (illustrative JWT/RSA, ECDSA, ML-KEM examples) — not real AST/API detection yet.
-- **`nist_pqc` verdicts** via a facts → verdicts interface (`scanner/internal/rules`).
+- **Real static discovery** for Python, Java, TS/JS, and Go source + light lockfile hints (image/binary stubs are empty).
+- **`nist_pqc` verdicts** (`not_pqc_ready` for RSA/ECDSA-style finds; informational for AES/SHA/library hints).
 - **JSON findings report** matching the UI line-item shape.
 - **Minimal CycloneDX CBOM placeholder** documenting the intended `cryptoProperties` schema.
 
@@ -70,15 +114,25 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173) — findings page with mock 
 - **GitHub-only** org ingestion (SaaS path — not in this scaffold).
 - **SaaS UI + first-class CLI** that runs locally and writes a report.
 - **Build stack:** Go scanner core · TypeScript/React UI.
-- **MVP scan targets:** Python, Java, TypeScript/JavaScript (plus hooks for lockfiles / images / binaries).
+- **MVP scan targets:** Python, Java, TypeScript/JavaScript, Go (plus hooks for lockfiles / images / binaries).
 - **MVP policy:** `nist_pqc` only; CNSA tags later.
 - **Auth (later):** default admin, forced first password change; tool runner sees findings.
 - **Retain clones** in SaaS (encrypted, org-isolated) — not implemented here.
 - **OSS-friendly:** no secrets in the repo; signed releases planned (see `SECURITY.md`).
 
+## Releases (binaries)
+
+Tagged releases publish multi-platform `qcbom` binaries via GoReleaser (see `.goreleaser.yaml` and `.github/workflows/release.yml`).
+
+1. On a commit you want to ship: `git tag vX.Y.Z` (semver; use `v0.1.0-rc.1` for prereleases).
+2. Push the tag: `git push origin vX.Y.Z` — that creates the GitHub Release and attaches archives + `checksums.txt`.
+3. Download binaries from the repo **Releases** page, or build from source (`git clone` / checkout the tag, or GitHub’s source archive).
+
+Local dry-run (optional): from the repo root, `goreleaser release --snapshot --clean` (does not publish).
+
 ## What is intentionally out of scope here
 
-Real GitHub App ingestion, real crypto detectors, production auth, database, and deploy.
+Real GitHub App ingestion, production auth, database, deploy, and deep image/binary analysis.
 
 ## Learn more
 

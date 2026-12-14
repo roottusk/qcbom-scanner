@@ -5,7 +5,9 @@ import (
 	"strings"
 )
 
-const version = "0.0.1-scaffold"
+// Version is the CLI version string. GoReleaser overrides it via:
+// -X github.com/roottusk/qcbom-scanner/scanner/internal/cli.Version={{.Version}}
+var Version = "0.1.0-discovery"
 
 // Execute routes CLI subcommands. Args are os.Args[1:].
 func Execute(args []string) error {
@@ -20,7 +22,7 @@ func Execute(args []string) error {
 	case "report":
 		return runReport(args[1:])
 	case "version", "--version", "-V":
-		fmt.Printf("qcbom %s\n", version)
+		fmt.Printf("qcbom %s\n", Version)
 		return nil
 	case "help", "--help", "-h":
 		printUsage()
@@ -33,17 +35,19 @@ func Execute(args []string) error {
 
 func printUsage() {
 	fmt.Print(strings.TrimSpace(`
-qcbom — Cryptographic Bill of Materials scanner (scaffold)
+qcbom — Cryptographic Bill of Materials scanner
 
 Usage:
-  qcbom scan   <path> [--out <dir>]   Run a stub scan; write JSON report + CBOM
-  qcbom report <path> [--out <dir>]   Emit a stub findings report for a local path
+  qcbom scan   <path> [--out <dir>]   Discover crypto; write report + findings + CBOM
+  qcbom report <path> [--out <dir>]   Same pipeline with a human summary
+  qcbom report --from <report.json>   Summarize an existing report
   qcbom version                       Print CLI version
   qcbom help                          Show this help
 
 MVP notes:
-  - Detectors are stubs; real Python/Java/TS·JS discovery comes next.
-  - Readiness verdicts use the versioned nist_pqc ruleset interface.
+  - Detectors: Python, Java, TypeScript/JavaScript source + lockfile hints.
+  - Image/binary surfaces are stubs (empty).
+  - Readiness verdicts use the versioned nist_pqc ruleset.
   - CNSA compliance tags are reserved for a later enterprise phase.
 `) + "\n")
 }

@@ -16,12 +16,13 @@
 
 | Practice | Status |
 |----------|--------|
+| GitHub Releases via GoReleaser (tag `v*`) | Wired — see README “Releases” |
 | Signed releases (e.g. cosign / Sigstore) | Planned — not yet wired |
 | SBOM for **this tool** (dependencies of scanner + UI) | Planned |
 | Dependabot / Renovate | Planned |
 | Reproducible / documented release builds | Planned |
 
-Until signed releases exist, treat pre-release binaries as unverified: build from source with `go build` / `npm run build` when possible.
+Until signed releases exist, treat published binaries as unverified: prefer building from a tagged source with `go build` / `npm run build`, or at least check `checksums.txt` from the Release.
 
 ## Reporting issues
 

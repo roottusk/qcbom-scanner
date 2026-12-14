@@ -15,8 +15,13 @@ ui/.vite/
 
 # Local scan outputs
 out/
+scanner/out/
 *.cbom.json
 report.json
+findings.json
+
+# Temporary personal learning notes (not product)
+learning/
 
 # Env / secrets (never commit)
 .env
@@ -38,3 +43,6 @@ secrets/
 coverage.out
 coverage.html
 .turbo/
+
+# GoReleaser local output
+/dist/

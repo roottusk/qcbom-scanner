@@ -1,12 +1,14 @@
 package cli
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"time"
 
 	"github.com/roottusk/qcbom-scanner/scanner/internal/cbom"
+	"github.com/roottusk/qcbom-scanner/scanner/internal/detect"
 	"github.com/roottusk/qcbom-scanner/scanner/internal/discovery"
 	"github.com/roottusk/qcbom-scanner/scanner/internal/report"
 	nistpqc "github.com/roottusk/qcbom-scanner/scanner/internal/rules/nist_pqc"
@@ -33,8 +35,7 @@ func runScan(args []string) error {
 	started := time.Now().UTC()
 	rules := nistpqc.New()
 
-	// Scaffold: discovery returns stub evidence; rules turn facts into verdicts.
-	evidence, err := discovery.StubScan(target)
+	evidence, err := discovery.Run(target, detect.All())
 	if err != nil {
 		return err
 	}
@@ -47,7 +48,7 @@ func runScan(args []string) error {
 
 	rep := report.Report{
 		SchemaVersion:  report.SchemaVersion,
-		ScannerVersion: version,
+		ScannerVersion: Version,
 		Mode:           "cli",
 		TargetPath:     target,
 		StartedAt:      started,
@@ -57,31 +58,46 @@ func runScan(args []string) error {
 		Surfaces:       []string{"source", "lockfile", "image", "binary"},
 		Findings:       findings,
 		Notes: []string{
-			"This is a scaffold stub report. Detectors do not yet parse real crypto APIs.",
+			"Crypto discovery MVP: Python, Java, TS/JS source + lockfile hints.",
+			"Image/binary detectors are stubs (empty).",
 			"compliance_tags are empty in MVP; CNSA packs arrive in an enterprise phase.",
 		},
 	}
 
-	doc := cbom.Placeholder(target, version, findings)
+	doc := cbom.Placeholder(target, Version, findings)
 
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return err
 	}
 	reportPath := filepath.Join(outDir, "report.json")
+	findingsPath := filepath.Join(outDir, "findings.json")
 	cbomPath := filepath.Join(outDir, "cbom.json")
 
 	if err := report.WriteJSON(reportPath, rep); err != nil {
+		return err
+	}
+	if err := writeFindingsJSON(findingsPath, findings); err != nil {
 		return err
 	}
 	if err := cbom.WriteJSON(cbomPath, doc); err != nil {
 		return err
 	}
 
-	fmt.Printf("scan complete (stub)\n")
+	fmt.Printf("scan complete\n")
 	fmt.Printf("  target:   %s\n", target)
 	fmt.Printf("  ruleset:  %s@%s\n", rules.ID(), rules.Version())
 	fmt.Printf("  findings: %d\n", len(findings))
 	fmt.Printf("  report:   %s\n", reportPath)
+	fmt.Printf("  findings: %s\n", findingsPath)
 	fmt.Printf("  cbom:     %s\n", cbomPath)
 	return nil
+}
+
+func writeFindingsJSON(path string, findings []report.Finding) error {
+	data, err := json.MarshalIndent(findings, "", "  ")
+	if err != nil {
+		return err
+	}
+	data = append(data, '\n')
+	return os.WriteFile(path, data, 0o644)
 }

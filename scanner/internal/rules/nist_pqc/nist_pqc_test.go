@@ -33,6 +33,14 @@ func TestEvaluateUnknown(t *testing.T) {
 	}
 }
 
+func TestEvaluateAESInformational(t *testing.T) {
+	r := New()
+	v := r.Evaluate(rules.Fact{CryptoName: "AES-GCM", Primitive: "symmetric", ParamSet: "AES/GCM"})
+	if v.Readiness != rules.VerdictInformational {
+		t.Fatalf("got %s, want %s", v.Readiness, rules.VerdictInformational)
+	}
+}
+
 func TestRulesetIdentity(t *testing.T) {
 	r := New()
 	if r.ID() != "nist_pqc" {

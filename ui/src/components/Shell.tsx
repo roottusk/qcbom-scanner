@@ -1,7 +1,10 @@
 import { Link, Outlet, useLocation } from "react-router-dom";
+import { useTheme } from "../hooks/useTheme";
 
 export function Shell() {
   const { pathname } = useLocation();
+  const { theme, toggleTheme } = useTheme();
+  const nextLabel = theme === "dark" ? "light" : "dark";
 
   return (
     <div className="app-shell">
@@ -13,17 +16,28 @@ export function Shell() {
             <p className="brand-sub">NIST PQC readiness · scaffold</p>
           </div>
         </div>
-        <nav className="nav">
-          <Link
-            className={pathname.startsWith("/findings") ? "nav-link active" : "nav-link"}
-            to="/findings"
+        <div className="topbar-actions">
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-label={`Switch to ${nextLabel} mode`}
+            title={`Switch to ${nextLabel} mode`}
           >
-            Findings
-          </Link>
-          <Link className="nav-link muted" to="/login">
-            Sign in
-          </Link>
-        </nav>
+            {theme === "dark" ? "Light" : "Dark"}
+          </button>
+          <nav className="nav">
+            <Link
+              className={pathname.startsWith("/findings") ? "nav-link active" : "nav-link"}
+              to="/findings"
+            >
+              Findings
+            </Link>
+            <Link className="nav-link muted" to="/login">
+              Sign in
+            </Link>
+          </nav>
+        </div>
       </header>
       <main className="main">
         <Outlet />

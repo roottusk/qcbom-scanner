@@ -1,0 +1,129 @@
+// Package lockfile implements light dependency-name crypto hints.
+package lockfile
+
+import (
+	"fmt"
+	"path/filepath"
+	"strings"
+
+	"github.com/roottusk/qcbom-scanner/scanner/internal/detect/walk"
+	"github.com/roottusk/qcbom-scanner/scanner/internal/discovery"
+)
+
+const detectorID = "lockfile.multi"
+
+// Known dependency names that imply crypto usage (lower confidence).
+type hint struct {
+	needle     string // case-insensitive substring match in file text
+	cryptoName string
+	primitive  string
+	paramSet   string
+}
+
+var hints = []hint{
+	{needle: "jsonwebtoken", cryptoName: "JWT", primitive: "signature", paramSet: ""},
+	{needle: `"bcrypt"`, cryptoName: "bcrypt", primitive: "kdf", paramSet: ""},
+	{needle: "cryptography", cryptoName: "cryptography", primitive: "library", paramSet: ""},
+	{needle: "pyjwt", cryptoName: "JWT", primitive: "signature", paramSet: ""},
+	{needle: "bouncycastle", cryptoName: "BouncyCastle", primitive: "library", paramSet: ""},
+	{needle: "bcprov-", cryptoName: "BouncyCastle", primitive: "library", paramSet: ""},
+	{needle: "libsodium", cryptoName: "libsodium", primitive: "library", paramSet: ""},
+	{needle: `"crypto-js"`, cryptoName: "crypto-js", primitive: "library", paramSet: ""},
+	{needle: "node-forge", cryptoName: "node-forge", primitive: "library", paramSet: ""},
+	{needle: "python-jose", cryptoName: "JWT", primitive: "signature", paramSet: ""},
+}
+
+// Detector scans common lockfiles / manifests for crypto-related dependency names.
+type Detector struct{}
+
+// New returns a lockfile hint detector.
+func New() *Detector { return &Detector{} }
+
+func (d *Detector) ID() string                 { return detectorID }
+func (d *Detector) Surface() discovery.Surface { return discovery.SurfaceLockfile }
+
+// Scan looks at npm/pip/Maven-style manifests.
+func (d *Detector) Scan(root string) ([]discovery.Evidence, error) {
+	files, err := walk.Walk(root, walk.Options{
+		Names: walk.NameSet(
+			"package-lock.json",
+			"package.json",
+			"yarn.lock",
+			"pnpm-lock.yaml",
+			"requirements.txt",
+			"poetry.lock",
+			"Pipfile.lock",
+			"Pipfile",
+			"pom.xml",
+			"build.gradle",
+			"build.gradle.kts",
+			"go.sum",
+			"Cargo.lock",
+		),
+	})
+	if err != nil {
+		return nil, err
+	}
+	repo := filepath.Base(root)
+	var out []discovery.Evidence
+	seq := 0
+	seen := map[string]struct{}{}
+
+	for _, f := range files {
+		lines, err := walk.ReadLines(f.Abs)
+		if err != nil {
+			continue
+		}
+		textLower := strings.ToLower(strings.Join(lines, "\n"))
+		for _, h := range hints {
+			needle := strings.ToLower(h.needle)
+			if !strings.Contains(textLower, needle) {
+				continue
+			}
+			key := f.Rel + "|" + h.cryptoName + "|" + needle
+			if _, ok := seen[key]; ok {
+				continue
+			}
+			seen[key] = struct{}{}
+
+			lineNo, snippet := findLine(lines, h.needle)
+			seq++
+			var start *int
+			if lineNo > 0 {
+				start = &lineNo
+			}
+			out = append(out, discovery.Evidence{
+				ID:         fmt.Sprintf("lock_%d", seq),
+				Repo:       repo,
+				Surface:    discovery.SurfaceLockfile,
+				Location:   discovery.Location{Path: f.Rel, StartLine: start, Snippet: snippet},
+				DetectorID: detectorID,
+				Confidence: "low",
+				CryptoName: h.cryptoName,
+				Primitive:  h.primitive,
+				ParamSet:   h.paramSet,
+				RawSignals: map[string]string{
+					"match":    "dep:" + strings.Trim(h.needle, `"`),
+					"manifest": f.Name,
+				},
+			})
+		}
+	}
+	return out, nil
+}
+
+func findLine(lines []string, needle string) (int, string) {
+	n := strings.ToLower(needle)
+	for i, line := range lines {
+		if strings.Contains(strings.ToLower(line), n) {
+			s := strings.TrimSpace(line)
+			if len(s) > 120 {
+				s = s[:117] + "..."
+			}
+			return i + 1, s
+		}
+	}
+	return 0, ""
+}
+
+var _ discovery.Detector = (*Detector)(nil)
