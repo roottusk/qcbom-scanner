@@ -20,7 +20,7 @@ cd ui && npm install && npm run typecheck && npm run build
 
 | Area | Path | Notes |
 |------|------|--------|
-| CLI / orchestration | `scanner/cmd/qcbom`, `scanner/internal/cli` | Keep `scan` and `report` sharing report/CBOM writers |
+| CLI / orchestration | `scanner/cmd/qcbom`, `scanner/internal/cli` | Keep `scan`, `report`, and `ingest` sharing report/CBOM writers |
 | Detectors | `scanner/internal/discovery` | Facts only — no policy judgments |
 | Rules | `scanner/internal/rules`, `.../nist_pqc` | Versioned packs; CNSA later |
 | Report / CBOM JSON | `scanner/internal/report`, `scanner/internal/cbom` | Stable schemas for UI/CI |

@@ -104,7 +104,23 @@ go build -o bin/qcbom ./cmd/qcbom
 ./bin/qcbom scan /path/to/repo --out ./out
 ./bin/qcbom report /path/to/repo --out ./out
 ./bin/qcbom report --from ./out/report.json
+./bin/qcbom ingest --user NAME --limit 5 --out ./out/ingest
+./bin/qcbom ingest --org NAME --limit 5 --out ./out/ingest
 ```
+
+### GitHub org / user ingest
+
+To inventory many GitHub repositories without cloning each one by hand:
+
+```powershell
+cd E:\qcbom-scanner\scanner
+go build -o bin\qcbom.exe .\cmd\qcbom
+.\bin\qcbom.exe ingest --user roottusk --limit 3 --out .\out\ingest
+```
+
+`ingest` lists repos for a GitHub **org** or **user**, skips forks and archived repos by default, clones into a retained local cache (`.qcbom-cache\github\<owner>\<repo>`), and runs the same scanner used by `qcbom scan`. Per-repo `report.json` / `findings.json` / `cbom.json` land under `--out\repos\...`, plus `inventory-summary.json` for the batch.
+
+Public repos work without login. Private repos need a token already on the machine (`GITHUB_TOKEN` / `GH_TOKEN`, or `gh auth login`). The CLI never prints tokens. This is a **crypto inventory** across repos for migration planning, not an urgent-risk sweep.
 
 What you get today:
 
@@ -126,13 +142,13 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173) — findings page with mock 
 
 ## Product decisions (locked for MVP)
 
-- **GitHub-only** org ingestion (SaaS path — not in this scaffold).
+- **GitHub-only** org ingestion. CLI `qcbom ingest --org/--user` lists, retains clones locally, and scans; SaaS GitHub App path is later.
 - **SaaS UI + first-class CLI** that runs locally and writes a report.
 - **Build stack:** Go scanner core · TypeScript/React UI.
 - **MVP scan targets:** Python, Java, TypeScript/JavaScript, Go, C# (plus hooks for lockfiles / images / binaries).
 - **MVP policy:** `nist_pqc` only; CNSA tags later.
 - **Auth (later):** default admin, forced first password change; tool runner sees findings.
-- **Retain clones** in SaaS (encrypted, org-isolated) — not implemented here.
+- **Retain clones** locally for CLI ingest (`.qcbom-cache`); SaaS encrypted org-isolated storage is later.
 - **OSS-friendly:** no secrets in the repo; signed releases planned (see `SECURITY.md`).
 
 ## Releases (binaries)
@@ -147,7 +163,7 @@ Local dry-run (optional): from the repo root, `goreleaser release --snapshot --c
 
 ## What is intentionally out of scope here
 
-Real GitHub App ingestion, production auth, database, deploy, and deep image/binary analysis.
+SaaS GitHub App ingestion, production auth, database, deploy, and deep image/binary analysis.
 
 ## Learn more
 

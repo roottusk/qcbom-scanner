@@ -26,3 +26,15 @@ After a scan, inspect `cbom.json` for CycloneDX cryptography registry refs (`alg
 | `internal/report` | CLI/UI findings JSON |
 | `internal/cbom` | CycloneDX CBOM + registry refs |
 | `internal/cbom/registry` | Offline algorithm → CycloneDX registry family map |
+| `internal/scanrun` | Shared scan → report/findings/CBOM writer |
+| `internal/githubapi` | List GitHub org/user repos (token optional; never printed) |
+| `internal/ingest` | Retain clones, scan each tree, write aggregate inventory |
+
+## GitHub ingest (local)
+
+```powershell
+.\bin\qcbom.exe ingest --user roottusk --limit 3 --out .\out\ingest
+.\bin\qcbom.exe ingest --org NAME --limit 5 --out .\out\ingest
+```
+
+Clones are retained under `.qcbom-cache`. Public listing works unauthenticated; private repos need `GITHUB_TOKEN` or a logged-in `gh` CLI.

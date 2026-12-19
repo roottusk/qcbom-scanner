@@ -21,6 +21,8 @@ func Execute(args []string) error {
 		return runScan(args[1:])
 	case "report":
 		return runReport(args[1:])
+	case "ingest":
+		return runIngest(args[1:])
 	case "version", "--version", "-V":
 		fmt.Printf("qcbom %s\n", Version)
 		return nil
@@ -41,8 +43,11 @@ Usage:
   qcbom scan   <path> [--out <dir>]   Discover crypto; write report + findings + CBOM
   qcbom report <path> [--out <dir>]   Same pipeline with a human summary
   qcbom report --from <report.json>   Summarize an existing report
+  qcbom ingest --org NAME             List/clone/scan a GitHub org (public + private if authed)
+  qcbom ingest --user NAME            Same for a GitHub user account
   qcbom version                       Print CLI version
   qcbom help                          Show this help
+  qcbom ingest --help                 Ingest flags (--limit, --out, --cache)
 
 MVP notes:
   - Detectors: Python, Java, TypeScript/JavaScript, Go, C# source + lockfile hints.
