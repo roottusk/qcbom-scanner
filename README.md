@@ -138,7 +138,7 @@ npm run typecheck
 npm run dev
 ```
 
-Open [http://127.0.0.1:5173](http://127.0.0.1:5173) — findings page with mock data; `/login` is a non-functional placeholder (production auth is later: default admin + forced password change).
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173) — findings page for fixture scans and local GitHub ingest output (`inventory-summary.json` + per-repo findings). `/login` is a non-functional placeholder (production auth is later: default admin + forced password change).
 
 ## Product decisions (locked for MVP)
 

@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.1",
   "type": "module",
-  "description": "QCBOM Scanner SaaS UI — browse local findings.json reports",
+  "description": "QCBOM Scanner SaaS UI — browse local findings.json reports and ingest inventories",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

@@ -170,7 +170,7 @@ a {
 
 .main {
   flex: 1;
-  width: min(1200px, 100%);
+  width: min(1600px, 100%);
   margin: 0 auto;
   padding: 1.75rem 1.25rem 3rem;
 }
@@ -199,7 +199,9 @@ a {
 
 .stats {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
   margin: 0;
 }
 
@@ -346,10 +348,77 @@ a {
   overflow: auto;
 }
 
+.inventory-layout {
+  display: grid;
+  grid-template-columns: 15.5rem minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.repo-list {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.65rem;
+  display: grid;
+  gap: 0.3rem;
+  max-height: min(70vh, 42rem);
+  overflow: auto;
+}
+
+.repo-list-title {
+  margin: 0.15rem 0.4rem 0.35rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.repo-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: baseline;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0.45rem 0.5rem;
+  cursor: pointer;
+}
+
+.repo-item:hover {
+  background: var(--brand-soft);
+}
+
+.repo-item.active {
+  background: var(--brand-soft);
+  border-color: var(--line);
+  font-weight: 600;
+}
+
+.repo-name {
+  overflow-wrap: anywhere;
+}
+
+.repo-count {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+}
+
+.repo-cell {
+  white-space: nowrap;
+  max-width: 14rem;
+}
+
 .findings-table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 720px;
+  min-width: 1180px;
 }
 
 .findings-table th,
@@ -396,6 +465,12 @@ a {
 .verdict-conditionally_ready {
   color: var(--unknown);
   background: var(--unknown-soft);
+}
+
+.notes-cell,
+.findings-table th:last-child {
+  min-width: 22rem;
+  width: 28%;
 }
 
 .finding-title {
@@ -500,6 +575,15 @@ a {
 
   .stats {
     width: 100%;
+    justify-content: flex-start;
+  }
+
+  .inventory-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .repo-list {
+    max-height: 16rem;
   }
 
   .filters,
