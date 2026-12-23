@@ -74,12 +74,14 @@ var patterns = []pattern{
 	{
 		re:         regexp.MustCompile(`(?i)KeyGenerator\.getInstance\s*\(\s*"ML-KEM`),
 		cryptoName: "ML-KEM",
-		primitive:  "key_exchange",
+		primitive:  "kem",
 		paramSet:   "ML-KEM",
 		confidence: "medium",
 		signal:     "jca:KeyGenerator.ML-KEM",
 	},
 }
+
+var mlkemParamRe = regexp.MustCompile(`(?i)ML-KEM-(512|768|1024)`)
 
 // Detector scans Java source for JCA crypto APIs.
 type Detector struct{}
@@ -116,6 +118,12 @@ func (d *Detector) Scan(root string) ([]discovery.Evidence, error) {
 				seq++
 				lineNo := i + 1
 				snippet := trimSnippet(line)
+				paramSet := p.paramSet
+				if p.cryptoName == "ML-KEM" {
+					if m := mlkemParamRe.FindStringSubmatch(line); m != nil {
+						paramSet = "ML-KEM-" + m[1]
+					}
+				}
 				out = append(out, discovery.Evidence{
 					ID:         fmt.Sprintf("java_%d", seq),
 					Repo:       repo,
@@ -125,7 +133,7 @@ func (d *Detector) Scan(root string) ([]discovery.Evidence, error) {
 					Confidence: p.confidence,
 					CryptoName: p.cryptoName,
 					Primitive:  p.primitive,
-					ParamSet:   p.paramSet,
+					ParamSet:   paramSet,
 					RawSignals: map[string]string{"match": p.signal, "line": strings.TrimSpace(line)},
 				})
 			}

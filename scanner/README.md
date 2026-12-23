@@ -22,7 +22,8 @@ After a scan, inspect `cbom.json` for CycloneDX cryptography registry refs (`alg
 |---------|------|
 | `internal/detect` | MVP detectors (Python, Java, TS/JS, Go, C#, lockfile) |
 | `internal/discovery` | Evidence model + `Run` orchestration |
-| `internal/rules/nist_pqc` | Facts → inventory classification (migration planning) |
+| `internal/algorithm` | Detector facts → standard algorithm family, name, and parameter set |
+| `internal/rules/nist_pqc` | Identified facts → inventory classification (migration planning) |
 | `internal/report` | CLI/UI findings JSON |
 | `internal/cbom` | CycloneDX CBOM + registry refs |
 | `internal/cbom/registry` | Offline algorithm → CycloneDX registry family map |

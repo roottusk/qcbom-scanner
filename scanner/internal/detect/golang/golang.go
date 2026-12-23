@@ -116,6 +116,17 @@ func (d *Detector) Scan(root string) ([]discovery.Evidence, error) {
 				seq++
 				lineNo := i + 1
 				snippet := trimSnippet(line)
+				paramSet := p.paramSet
+				if strings.Contains(p.signal, "elliptic.P") {
+					switch {
+					case strings.Contains(line, "P384"):
+						paramSet = "P-384"
+					case strings.Contains(line, "P521"):
+						paramSet = "P-521"
+					default:
+						paramSet = "P-256"
+					}
+				}
 				out = append(out, discovery.Evidence{
 					ID:         fmt.Sprintf("go_%d", seq),
 					Repo:       repo,
@@ -125,7 +136,7 @@ func (d *Detector) Scan(root string) ([]discovery.Evidence, error) {
 					Confidence: p.confidence,
 					CryptoName: p.cryptoName,
 					Primitive:  p.primitive,
-					ParamSet:   p.paramSet,
+					ParamSet:   paramSet,
 					RawSignals: map[string]string{"match": p.signal, "line": strings.TrimSpace(line)},
 				})
 			}
