@@ -12,7 +12,9 @@ go build -o bin\qcbom.exe .\cmd\qcbom
 Get-Content .\out\python-rsa\findings.json
 ```
 
-Fixtures: `testdata/fixtures/{python-rsa,java-tls,ts-jwt,go-crypto,csharp-crypto,mixed-lockfile,clean-nocrrypto}`.
+Fixtures: `testdata/fixtures/{python-rsa,java-tls,ts-jwt,go-crypto,csharp-crypto,callsite-crypto,mixed-lockfile,clean-nocrrypto}`.
+
+Source detectors read crypto call sites, including calls split across lines. When the source states a key size, curve, mode, or algorithm name as a literal, that value is kept on the inventory row. When a known crypto API is used and the algorithm is not visible, the scan emits an unclassified row instead of staying silent. Lockfile dependency hints stay lower-confidence notes.
 
 After a scan, inspect `cbom.json` for CycloneDX cryptography registry refs (`algorithmFamily` + `externalReferences`) on mapped algorithms (RSA, ECDSA, AES, …). Mapping lives in `internal/cbom/registry/mapping.json` (offline embed; unmapped names stay local and do not fail the scan).
 
@@ -20,7 +22,7 @@ After a scan, inspect `cbom.json` for CycloneDX cryptography registry refs (`alg
 
 | Package | Role |
 |---------|------|
-| `internal/detect` | MVP detectors (Python, Java, TS/JS, Go, C#, lockfile) |
+| `internal/detect` | Call-site detectors (Python, Java, TS/JS, Go, C#) and lockfile hints |
 | `internal/discovery` | Evidence model + `Run` orchestration |
 | `internal/algorithm` | Detector facts → standard algorithm family, name, and parameter set |
 | `internal/rules/nist_pqc` | Identified facts → inventory classification (migration planning) |

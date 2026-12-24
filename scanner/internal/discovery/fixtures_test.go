@@ -192,7 +192,7 @@ func TestFixtureCSharpCrypto(t *testing.T) {
 	if len(ev) < 5 {
 		t.Fatalf("expected at least 5 evidences, got %d %#v", len(ev), names(ev))
 	}
-	for _, name := range []string{"RSA", "ECDSA", "AES-GCM", "SHA256", "HMAC", "ECDH"} {
+	for _, name := range []string{"RSA", "ECDSA", "AES-GCM", "SHA-256", "HMAC", "ECDH"} {
 		if !hasCrypto(ev, name) {
 			t.Fatalf("expected %s, got %#v", name, names(ev))
 		}
@@ -218,7 +218,7 @@ func TestFixtureCSharpCrypto(t *testing.T) {
 				t.Fatalf("%s => %s want not_pqc_ready", e.CryptoName, v.Readiness)
 			}
 			foundNotReady = true
-		case "AES", "AES-GCM", "SHA256", "HMAC", "BouncyCastle":
+		case "AES", "AES-GCM", "SHA-256", "HMAC", "BouncyCastle":
 			if v.Readiness != rules.VerdictInformational {
 				t.Fatalf("%s => %s want informational", e.CryptoName, v.Readiness)
 			}
