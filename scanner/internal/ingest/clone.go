@@ -2,6 +2,7 @@ package ingest
 
 import (
 	"context"
+	"encoding/base64"
 	"fmt"
 	"os"
 	"os/exec"
@@ -119,23 +120,34 @@ func (g GitCloner) gitCmd(ctx context.Context, dir string, args ...string) *exec
 	env := os.Environ()
 	env = append(env, "GIT_TERMINAL_PROMPT=0")
 	if g.Token != "" {
-		// Pass credentials via env config so argv never contains the token.
+		// GitHub's REST API accepts a Bearer token. Git HTTPS does not.
+		// A clone needs HTTP Basic auth, with the token as the password.
+		// Pass it through env config so argv never contains the token.
 		// Local file:// clones ignore the HTTP header.
 		env = append(env,
 			"GIT_CONFIG_COUNT=1",
 			"GIT_CONFIG_KEY_0=http.extraHeader",
-			"GIT_CONFIG_VALUE_0=Authorization: Bearer "+g.Token,
+			"GIT_CONFIG_VALUE_0="+gitAuthHeader(g.Token),
 		)
 	}
 	cmd.Env = env
 	return cmd
 }
 
+// gitAuthHeader is the GitHub HTTPS credential for git clone and fetch.
+// The REST API uses Bearer; git uses Basic with username x-access-token.
+func gitAuthHeader(token string) string {
+	raw := "x-access-token:" + token
+	return "Authorization: Basic " + base64.StdEncoding.EncodeToString([]byte(raw))
+}
+
 func redact(s, token string) string {
 	if token == "" || s == "" {
 		return s
 	}
-	return strings.ReplaceAll(s, token, "[redacted]")
+	s = strings.ReplaceAll(s, token, "[redacted]")
+	encoded := base64.StdEncoding.EncodeToString([]byte("x-access-token:" + token))
+	return strings.ReplaceAll(s, encoded, "[redacted]")
 }
 
 func redactGitErr(err error, token string) error {

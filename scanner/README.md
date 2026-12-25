@@ -1,43 +1,69 @@
-# Scanner (Go)
+# Scanner
 
-CLI entrypoint: `cmd/qcbom`.
+`qcbom` is the command-line scanner. It writes a crypto inventory for one local tree, or for the repositories in a GitHub organization or user account.
 
-## Test with fixtures
+Findings are inventory and migration-planning rows. Classical public-key use is labeled migration debt. The scanner does not describe that use as an urgent break.
 
-```powershell
-cd E:\qcbom-scanner\scanner
-go test ./...
-go build -o bin\qcbom.exe .\cmd\qcbom
-.\bin\qcbom.exe scan .\testdata\fixtures\python-rsa --out .\out\python-rsa
-Get-Content .\out\python-rsa\findings.json
+GitHub ingest is on branch `cursor/local-scanner-pr`. The latest published release, v0.1.1, does not necessarily include it. Build from this branch for the ingest commands.
+
+## Build
+
+From this `scanner` directory:
+
+```bash
+go build -o bin/qcbom ./cmd/qcbom
 ```
 
-Fixtures: `testdata/fixtures/{python-rsa,java-tls,ts-jwt,go-crypto,csharp-crypto,callsite-crypto,mixed-lockfile,clean-nocrrypto}`.
+Windows: `go build -o bin\qcbom.exe .\cmd\qcbom`
 
-Source detectors read crypto call sites, including calls split across lines. When the source states a key size, curve, mode, or algorithm name as a literal, that value is kept on the inventory row. When a known crypto API is used and the algorithm is not visible, the scan emits an unclassified row instead of staying silent. Lockfile dependency hints stay lower-confidence notes.
+## Scan one repository
 
-After a scan, inspect `cbom.json` for CycloneDX cryptography registry refs (`algorithmFamily` + `externalReferences`) on mapped algorithms (RSA, ECDSA, AES, …). Mapping lives in `internal/cbom/registry/mapping.json` (offline embed; unmapped names stay local and do not fail the scan).
+```bash
+./bin/qcbom scan /path/to/repo --out ./out/my-repo
+./bin/qcbom scan ./testdata/fixtures/python-rsa --out ./out/python-rsa
+```
+
+The output directory gets `report.json`, `findings.json`, and `cbom.json`.
+
+`findings.json` is the list to read first. Each row has a file, a line, an algorithm name, and a label such as migration debt, inventory note, or unclassified.
+
+## Ingest GitHub repositories
+
+```bash
+./bin/qcbom ingest --org NAME --limit 5 --out ./out/ingest
+./bin/qcbom ingest --user NAME --limit 5 --out ./out/ingest
+```
+
+Public repositories work with no token. For private repositories, set a read-only token in the environment before you run ingest:
+
+```bash
+export GITHUB_TOKEN=your-read-only-token
+```
+
+`GH_TOKEN` is accepted too. Do not commit the token or paste it into the repository. The command prints an auth source such as `GITHUB_TOKEN` or `none`, never the token itself.
+
+Ingest writes `inventory-summary.json` plus per-repository `report.json`, `findings.json`, and `cbom.json`. Clones stay in `.qcbom-cache`.
+
+The findings page can open a finished ingest. It does not start one. See the root [README](../README.md).
+
+## Tests
+
+```bash
+go test ./...
+```
+
+Sample trees live in `testdata/fixtures/`.
 
 ## Packages
 
 | Package | Role |
 |---------|------|
-| `internal/detect` | Call-site detectors (Python, Java, TS/JS, Go, C#) and lockfile hints |
-| `internal/discovery` | Evidence model + `Run` orchestration |
-| `internal/algorithm` | Detector facts → standard algorithm family, name, and parameter set |
-| `internal/rules/nist_pqc` | Identified facts → inventory classification (migration planning) |
-| `internal/report` | CLI/UI findings JSON |
-| `internal/cbom` | CycloneDX CBOM + registry refs |
-| `internal/cbom/registry` | Offline algorithm → CycloneDX registry family map |
-| `internal/scanrun` | Shared scan → report/findings/CBOM writer |
-| `internal/githubapi` | List GitHub org/user repos (token optional; never printed) |
-| `internal/ingest` | Retain clones, scan each tree, write aggregate inventory |
-
-## GitHub ingest (local)
-
-```powershell
-.\bin\qcbom.exe ingest --user roottusk --limit 3 --out .\out\ingest
-.\bin\qcbom.exe ingest --org NAME --limit 5 --out .\out\ingest
-```
-
-Clones are retained under `.qcbom-cache`. Public listing works unauthenticated; private repos need `GITHUB_TOKEN` or a logged-in `gh` CLI.
+| `internal/detect` | Call-site detectors and lockfile hints |
+| `internal/discovery` | Evidence model and scan orchestration |
+| `internal/algorithm` | Standard algorithm names and parameter sets |
+| `internal/rules/nist_pqc` | Inventory classification for migration planning |
+| `internal/report` | Findings JSON |
+| `internal/cbom` | CycloneDX CBOM |
+| `internal/scanrun` | Scan, then write report, findings, and CBOM |
+| `internal/githubapi` | List GitHub repositories |
+| `internal/ingest` | Clone, scan, and write the org or user inventory |
