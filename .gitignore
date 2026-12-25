@@ -19,6 +19,12 @@ scanner/out/
 *.cbom.json
 report.json
 findings.json
+inventory-summary.json
+inventory-summary.txt
+
+# Retained GitHub ingest clones (local cache)
+.qcbom-cache/
+scanner/.qcbom-cache/
 
 # Temporary personal learning notes (not product)
 learning/

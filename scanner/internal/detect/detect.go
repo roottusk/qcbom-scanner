@@ -1,4 +1,5 @@
-// Package detect wires MVP language and lockfile detectors (Python, Java, TS/JS, Go, C#).
+// Package detect wires language call-site detectors and lockfile hints
+// (Python, Java, TS/JS, Go, C#).
 //
 // Image and binary surfaces stay as stubs in the discovery package.
 package detect

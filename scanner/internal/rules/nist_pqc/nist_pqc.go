@@ -1,9 +1,9 @@
 // Package nist_pqc is the MVP classification ruleset for crypto inventory.
 //
 // Plain language: NIST PQC is NIST's family of quantum-resistant public-key
-// standards (ML-KEM, ML-DSA, SLH-DSA, …). This pack inventories classical
-// public-key usage (RSA, ECDSA, …) as migration planning debt under that
-// classification and recognizes known NIST PQC names. It does not claim
+// standards (ML-KEM, ML-DSA, SLH-DSA, …). Detectors emit facts. This pack
+// identifies those facts against published algorithm names, then labels
+// classical public-key usage as migration planning debt. It does not claim
 // urgent “quantum risk right now.”
 //
 // CNSA 1.0/2.0 is a *different* NSA suite for National Security Systems — it
@@ -15,12 +15,13 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/roottusk/qcbom-scanner/scanner/internal/algorithm"
 	"github.com/roottusk/qcbom-scanner/scanner/internal/rules"
 )
 
 const (
 	rulesetID      = "nist_pqc"
-	rulesetVersion = "0.1.0"
+	rulesetVersion = "0.2.0"
 )
 
 // Rules implements rules.Ruleset for NIST PQC inventory classification.
@@ -36,38 +37,57 @@ func (r *Rules) Version() string { return rulesetVersion }
 // Enum values (e.g. not_pqc_ready) stay stable for schema consumers; titles
 // and rationales describe inventory + migration planning, not CVE urgency.
 func (r *Rules) Evaluate(fact rules.Fact) rules.Verdict {
-	name := strings.ToUpper(strings.TrimSpace(fact.CryptoName))
-	param := strings.ToUpper(strings.TrimSpace(fact.ParamSet))
-	prim := strings.ToLower(strings.TrimSpace(fact.Primitive))
+	id := algorithm.Identify(fact.CryptoName, fact.ParamSet, fact.Primitive)
+	shown := displayIdentity(fact, id)
 
-	switch {
-	case isClassicalPublicKeyMigrationCandidate(name, param):
+	switch id.Role {
+	case algorithm.RoleHybridTransition:
+		classical := nullIfEmpty(id.ClassicalPart, "a classical component")
+		pqc := nullIfEmpty(id.PQCPart, "a NIST PQC component")
 		return rules.Verdict{
-			Readiness: rules.VerdictNotPQCReady,
-			Title:     fmt.Sprintf("%s in inventory — classical public-key (migration planning)", displayName(fact)),
+			Readiness: rules.VerdictConditionallyReady,
+			Title:     fmt.Sprintf("%s in inventory — hybrid transition (classical component remains)", shown),
 			Rationale: fmt.Sprintf(
-				"%s (%s) is classical public-key cryptography in the inventory. Under the NIST PQC classification this is migration debt to plan against (e.g. toward ML-KEM, ML-DSA, SLH-DSA) — not an urgent vulnerability claim.",
-				displayName(fact), nullIfEmpty(fact.ParamSet, "unspecified parameters"),
+				"%s combines %s with classical %s. This is a migration-planning transition in the inventory: the classical component is still present, so the row is not finished PQC replacement and not an urgent vulnerability claim.",
+				shown, pqc, classical,
 			),
 			ComplianceTags: []string{},
 		}
-	case isNISTPQC(name, param):
+	case algorithm.RoleNISTPQC:
+		paramNote := ""
+		if id.ParameterSet != "" {
+			paramNote = " Parameter set " + id.ParameterSet + " is kept as its own inventory row."
+		}
+		earlier := ""
+		if id.EarlierName != "" {
+			earlier = fmt.Sprintf(" %s is an earlier name for this family.", id.EarlierName)
+		}
 		return rules.Verdict{
 			Readiness: rules.VerdictPQCReady,
-			Title:     fmt.Sprintf("%s matches NIST PQC naming in inventory", displayName(fact)),
+			Title:     fmt.Sprintf("%s matches NIST PQC naming in inventory", shown),
 			Rationale: fmt.Sprintf(
-				"%s looks like a NIST-standardized PQC algorithm/parameter set. Full parameter validation may tighten in later ruleset versions.",
-				displayName(fact),
+				"%s looks like a NIST-standardized PQC algorithm/parameter set.%s%s This names the algorithm in inventory; it is not a CNSA verdict.",
+				shown, paramNote, earlier,
 			),
 			ComplianceTags: []string{},
 		}
-	case isInformationalClassical(name, param, prim):
+	case algorithm.RoleClassicalPublicKey:
+		return rules.Verdict{
+			Readiness: rules.VerdictNotPQCReady,
+			Title:     fmt.Sprintf("%s in inventory — classical public-key (migration planning)", shown),
+			Rationale: fmt.Sprintf(
+				"%s (%s) is classical public-key cryptography in the inventory. Under the NIST PQC classification this is migration debt to plan against (e.g. toward ML-KEM, ML-DSA, SLH-DSA) — not an urgent vulnerability claim.",
+				shown, nullIfEmpty(firstParam(id, fact), "unspecified parameters"),
+			),
+			ComplianceTags: []string{},
+		}
+	case algorithm.RoleInformational:
 		return rules.Verdict{
 			Readiness: rules.VerdictInformational,
-			Title:     fmt.Sprintf("%s recorded for inventory (not a public-key migration item)", displayName(fact)),
+			Title:     fmt.Sprintf("%s recorded for inventory (not a public-key migration item)", shown),
 			Rationale: fmt.Sprintf(
 				"%s is classical symmetric/hash/KDF (or a crypto library hint). Kept in the inventory for completeness; NIST PQC classification focuses on public-key migration candidates.",
-				displayName(fact),
+				shown,
 			),
 			ComplianceTags: []string{},
 		}
@@ -81,6 +101,24 @@ func (r *Rules) Evaluate(fact rules.Fact) rules.Verdict {
 	}
 }
 
+func displayIdentity(fact rules.Fact, id algorithm.Identity) string {
+	name := id.Name
+	if name == "" {
+		name = displayName(fact)
+	}
+	param := id.ParameterSet
+	if param == "" {
+		param = fact.ParamSet
+	}
+	if param != "" && !strings.EqualFold(name, param) {
+		return fmt.Sprintf("%s/%s", name, param)
+	}
+	if name != "" {
+		return name
+	}
+	return displayName(fact)
+}
+
 func displayName(fact rules.Fact) string {
 	if fact.ParamSet != "" && !strings.EqualFold(fact.CryptoName, fact.ParamSet) {
 		return fmt.Sprintf("%s/%s", fact.CryptoName, fact.ParamSet)
@@ -91,62 +129,18 @@ func displayName(fact rules.Fact) string {
 	return "unknown"
 }
 
+func firstParam(id algorithm.Identity, fact rules.Fact) string {
+	if id.ParameterSet != "" {
+		return id.ParameterSet
+	}
+	return fact.ParamSet
+}
+
 func nullIfEmpty(s, fallback string) string {
 	if strings.TrimSpace(s) == "" {
 		return fallback
 	}
 	return s
-}
-
-func isClassicalPublicKeyMigrationCandidate(name, param string) bool {
-	needles := []string{
-		"RSA", "RS256", "RS384", "RS512", "PS256", "PS384", "PS512",
-		"ECDSA", "ECDH", "ECDHE", "ES256", "ES384", "ES512",
-		"DSA", "ED25519", "ED448", "X25519", "X448", "SECP256", "P-256", "P-384", "P-521",
-	}
-	blob := name + " " + param
-	for _, n := range needles {
-		if strings.Contains(blob, n) {
-			return true
-		}
-	}
-	return false
-}
-
-func isNISTPQC(name, param string) bool {
-	needles := []string{
-		"ML-KEM", "MLKEM", "KYBER",
-		"ML-DSA", "MLDSA", "DILITHIUM",
-		"SLH-DSA", "SLHDSA", "SPHINCS",
-		"FN-DSA", "FNDSA", "FALCON",
-	}
-	blob := name + " " + param
-	for _, n := range needles {
-		if strings.Contains(blob, n) {
-			return true
-		}
-	}
-	return false
-}
-
-func isInformationalClassical(name, param, prim string) bool {
-	switch prim {
-	case "symmetric", "hash", "kdf", "library":
-		return true
-	}
-	needles := []string{
-		"AES", "AES-GCM", "AES/GCM", "CHACHA", "SHA-256", "SHA256", "SHA-384", "SHA-512",
-		"BCRYPT", "ARGON2", "SCRYPT", "PBKDF", "HMAC",
-		"CRYPTOGRAPHY", "BOUNCYCASTLE", "CRYPTO-JS", "LIBSODIUM", "NODE-FORGE",
-		"JWT", "WEBCRYPTO",
-	}
-	blob := name + " " + param
-	for _, n := range needles {
-		if strings.Contains(blob, n) {
-			return true
-		}
-	}
-	return false
 }
 
 // Interface guard.
