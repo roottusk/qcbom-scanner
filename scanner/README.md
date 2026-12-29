@@ -4,7 +4,7 @@
 
 Findings are inventory and migration-planning rows. Classical public-key use is labeled migration debt. The scanner does not describe that use as an urgent break.
 
-GitHub ingest is on branch `cursor/local-scanner-pr`. The latest published release, v0.1.1, does not necessarily include it. Build from this branch for the ingest commands.
+GitHub ingest is on `main` and in the published [v0.1.2](https://github.com/roottusk/qcbom-scanner/releases/tag/v0.1.2) release. Build from `main` for the ingest commands.
 
 ## Build
 
@@ -23,7 +23,7 @@ Windows: `go build -o bin\qcbom.exe .\cmd\qcbom`
 ./bin/qcbom scan ./testdata/fixtures/python-rsa --out ./out/python-rsa
 ```
 
-The output directory gets `report.json`, `findings.json`, and `cbom.json`.
+The output directory gets `report.json`, `findings.json`, `cbom.json` (CycloneDX 1.7), and `cbom-1.6.json` (CycloneDX 1.6). The CBOM is a portable crypto inventory: UUID serial number, occurrence file and line, and no absolute local scan path.
 
 `findings.json` is the list to read first. Each row has a file, a line, an algorithm name, and a label such as migration debt, inventory note, or unclassified.
 
@@ -42,7 +42,7 @@ export GITHUB_TOKEN=your-read-only-token
 
 `GH_TOKEN` is accepted too. Do not commit the token or paste it into the repository. The command prints an auth source such as `GITHUB_TOKEN` or `none`, never the token itself.
 
-Ingest writes `inventory-summary.json` plus per-repository `report.json`, `findings.json`, and `cbom.json`. Clones stay in `.qcbom-cache`.
+Ingest writes `inventory-summary.json` plus per-repository `report.json`, `findings.json`, `cbom.json`, and `cbom-1.6.json`. Clones stay in `.qcbom-cache`.
 
 The findings page can open a finished ingest. It does not start one. See the root [README](../README.md).
 
@@ -63,7 +63,7 @@ Sample trees live in `testdata/fixtures/`.
 | `internal/algorithm` | Standard algorithm names and parameter sets |
 | `internal/rules/nist_pqc` | Inventory classification for migration planning |
 | `internal/report` | Findings JSON |
-| `internal/cbom` | CycloneDX CBOM |
+| `internal/cbom` | CycloneDX 1.6 and 1.7 CBOM |
 | `internal/scanrun` | Scan, then write report, findings, and CBOM |
 | `internal/githubapi` | List GitHub repositories |
 | `internal/ingest` | Clone, scan, and write the org or user inventory |

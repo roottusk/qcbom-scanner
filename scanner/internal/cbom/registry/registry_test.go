@@ -11,9 +11,8 @@ func TestLookupMVPAlgorithms(t *testing.T) {
 		local  string
 		family string
 	}{
-		{"RSA", "RSASSA-PKCS1"},
-		{"rsa", "RSASSA-PKCS1"},
 		{"RS256", "RSASSA-PKCS1"},
+		{"SHA256withRSA", "RSASSA-PKCS1"},
 		{"ECDSA", "ECDSA"},
 		{"ES256", "ECDSA"},
 		{"AES-GCM", "AES"},
@@ -38,7 +37,15 @@ func TestLookupMVPAlgorithms(t *testing.T) {
 }
 
 func TestLookupUnmapped(t *testing.T) {
-	_, ok := registry.Lookup("BouncyCastle")
+	_, ok := registry.Lookup("RSA")
+	if ok {
+		t.Fatal("bare RSA should stay unmapped so the scheme is not guessed")
+	}
+	_, ok = registry.Lookup("rsa")
+	if ok {
+		t.Fatal("bare RSA should stay unmapped so the scheme is not guessed")
+	}
+	_, ok = registry.Lookup("BouncyCastle")
 	if ok {
 		t.Fatal("library names should stay unmapped")
 	}

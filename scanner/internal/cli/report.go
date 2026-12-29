@@ -66,26 +66,28 @@ func runReport(args []string) error {
 		},
 	}
 
-	doc := cbom.Placeholder(target, Version, findings)
-
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return err
 	}
 	reportPath := filepath.Join(outDir, "report.json")
 	findingsPath := filepath.Join(outDir, "findings.json")
-	cbomPath := filepath.Join(outDir, "cbom.json")
 	if err := report.WriteJSON(reportPath, rep); err != nil {
 		return err
 	}
 	if err := writeFindingsJSON(findingsPath, findings); err != nil {
 		return err
 	}
-	if err := cbom.WriteJSON(cbomPath, doc); err != nil {
+	cbomPath, cbom16Path, err := cbom.WriteFiles(outDir, cbom.Options{
+		TargetName:     filepath.Base(target),
+		ScanRoot:       target,
+		ScannerVersion: Version,
+	}, findings)
+	if err != nil {
 		return err
 	}
 
 	printFindingsSummary(rep)
-	fmt.Printf("\nwrote %s\nwrote %s\nwrote %s\n", reportPath, findingsPath, cbomPath)
+	fmt.Printf("\nwrote %s\nwrote %s\nwrote %s\nwrote %s\n", reportPath, findingsPath, cbomPath, cbom16Path)
 	return nil
 }
 

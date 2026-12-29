@@ -69,6 +69,7 @@ func TestIngestSkipsForksAndWritesPerRepoPlusSummary(t *testing.T) {
 	mustExist(t, filepath.Join(outDir, "repos", "acme", "crypto-app", "report.json"))
 	mustExist(t, filepath.Join(outDir, "repos", "acme", "crypto-app", "findings.json"))
 	mustExist(t, filepath.Join(outDir, "repos", "acme", "crypto-app", "cbom.json"))
+	mustExist(t, filepath.Join(outDir, "repos", "acme", "crypto-app", "cbom-1.6.json"))
 	mustExist(t, filepath.Join(cacheDir, "github", "acme", "crypto-app", ".git"))
 
 	if _, err := os.Stat(filepath.Join(outDir, "repos", "acme", "forked")); !os.IsNotExist(err) {

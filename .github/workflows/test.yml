@@ -1,0 +1,29 @@
+# Run scanner tests, including official CycloneDX 1.6 and 1.7 CBOM schema checks.
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  scanner:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: scanner
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: scanner/go.mod
+
+      - name: Test
+        run: go test ./...

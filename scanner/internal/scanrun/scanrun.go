@@ -1,5 +1,5 @@
 // Package scanrun runs discovery + nist_pqc classification and writes
-// report.json, findings.json, and cbom.json for one local tree.
+// report.json, findings.json, cbom.json, and cbom-1.6.json for one local tree.
 //
 // CLI scan/report and GitHub ingest share this path so org inventory uses
 // the same facts, verdicts, and output files as a single-path scan.
@@ -8,7 +8,9 @@ package scanrun
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/roottusk/qcbom-scanner/scanner/internal/cbom"
@@ -36,6 +38,7 @@ type Result struct {
 	ReportPath   string
 	FindingsPath string
 	CBOMPath     string
+	CBOM16Path   string
 }
 
 // DefaultNotes are the local-scan notes used by `qcbom scan`.
@@ -99,14 +102,11 @@ func Write(opts Options) (Result, error) {
 		Notes:          notes,
 	}
 
-	doc := cbom.Placeholder(target, opts.ScannerVersion, findings)
-
 	if err := os.MkdirAll(opts.OutDir, 0o755); err != nil {
 		return Result{}, err
 	}
 	reportPath := filepath.Join(opts.OutDir, "report.json")
 	findingsPath := filepath.Join(opts.OutDir, "findings.json")
-	cbomPath := filepath.Join(opts.OutDir, "cbom.json")
 
 	if err := report.WriteJSON(reportPath, rep); err != nil {
 		return Result{}, err
@@ -114,7 +114,8 @@ func Write(opts Options) (Result, error) {
 	if err := writeFindingsJSON(findingsPath, findings); err != nil {
 		return Result{}, err
 	}
-	if err := cbom.WriteJSON(cbomPath, doc); err != nil {
+	cbomPath, cbom16Path, err := cbom.WriteFiles(opts.OutDir, cbomOptions(target, opts), findings)
+	if err != nil {
 		return Result{}, err
 	}
 
@@ -124,7 +125,34 @@ func Write(opts Options) (Result, error) {
 		ReportPath:   reportPath,
 		FindingsPath: findingsPath,
 		CBOMPath:     cbomPath,
+		CBOM16Path:   cbom16Path,
 	}, nil
+}
+
+func cbomOptions(target string, opts Options) cbom.Options {
+	name := strings.TrimSpace(opts.RepoLabel)
+	if name == "" {
+		name = filepath.Base(target)
+	}
+	return cbom.Options{
+		TargetName:     name,
+		TargetVersion:  gitHEAD(target),
+		ScanRoot:       target,
+		ScannerVersion: opts.ScannerVersion,
+	}
+}
+
+func gitHEAD(target string) string {
+	cmd := exec.Command("git", "-C", target, "rev-parse", "HEAD")
+	out, err := cmd.Output()
+	if err != nil {
+		return ""
+	}
+	sha := strings.TrimSpace(string(out))
+	if len(sha) < 7 {
+		return ""
+	}
+	return sha
 }
 
 func writeFindingsJSON(path string, findings []report.Finding) error {

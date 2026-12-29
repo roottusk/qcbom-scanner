@@ -4,7 +4,7 @@ QCBOM Scanner builds a **crypto inventory** for a repository or a GitHub organiz
 
 A CBOM is a Cryptographic Bill of Materials: a list of crypto algorithms and related assets, similar to a software bill of materials for packages.
 
-This branch includes GitHub org and user ingest, the findings view for those inventories, classification from standard algorithm names, and call-site detection. The latest published release is [v0.1.1](https://github.com/roottusk/qcbom-scanner/releases). That release does not necessarily include ingest. Build from this branch if you want the commands below.
+This repository includes GitHub org and user ingest, the findings view for those inventories, classification from standard algorithm names, and call-site detection. The latest published release is [v0.1.2](https://github.com/roottusk/qcbom-scanner/releases/tag/v0.1.2). Build from `main` for the commands below.
 
 The scanner is still a work in progress. A scan is static and incomplete. It does not prove that every crypto use was found.
 
@@ -20,14 +20,14 @@ The scanner is still a work in progress. A scan is static and incomplete. It doe
 ```bash
 git clone https://github.com/roottusk/qcbom-scanner.git
 cd qcbom-scanner
-git checkout cursor/local-scanner-pr
+git checkout main
 cd scanner
 go build -o bin/qcbom ./cmd/qcbom
 ```
 
 On Windows, build `bin\qcbom.exe` instead of `bin/qcbom`.
 
-You can also download a published binary from [Releases](https://github.com/roottusk/qcbom-scanner/releases). Use this branch when you need ingest.
+You can also download a published binary from [Releases](https://github.com/roottusk/qcbom-scanner/releases). v0.1.2 and later include ingest.
 
 ## Scan one repository
 
@@ -43,13 +43,16 @@ From the `scanner` directory you can also scan a sample project:
 ./bin/qcbom scan ./testdata/fixtures/python-rsa --out ./out/python-rsa
 ```
 
-Each scan writes three files in the output directory:
+Each scan writes these files in the output directory:
 
 | File | What it is |
 |------|------------|
 | `findings.json` | Inventory rows: file, line, algorithm, and the migration-planning label |
 | `report.json` | The same findings plus scan metadata |
-| `cbom.json` | A CycloneDX CBOM for other tools |
+| `cbom.json` | A CycloneDX 1.7 CBOM for other tools |
+| `cbom-1.6.json` | The same inventory as CycloneDX 1.6, for importers that still expect 1.6 |
+
+The CBOM uses a real UUID serial number, repo-relative file and line evidence, and portable target names. Classical public-key rows stay migration-planning inventory.
 
 Labels you will see:
 
@@ -73,7 +76,7 @@ Use `--limit N` to scan only the first N eligible repositories.
 Output:
 
 - `inventory-summary.json` and `inventory-summary.txt` for the whole run
-- `repos/<owner>/<repo>/report.json`, `findings.json`, and `cbom.json` for each scanned repository
+- `repos/<owner>/<repo>/report.json`, `findings.json`, `cbom.json`, and `cbom-1.6.json` for each scanned repository
 - retained clones under `.qcbom-cache/github/<owner>/<repo>`
 
 Public repositories can be ingested with no token.

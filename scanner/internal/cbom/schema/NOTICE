@@ -1,0 +1,15 @@
+CycloneDX JSON schemas vendored for offline CBOM validation.
+
+Source: https://github.com/CycloneDX/specification
+License: Apache License 2.0
+
+Files:
+- 1.6/bom-1.6.schema.json
+- 1.6/jsf-0.82.schema.json
+- 1.6/spdx.schema.json
+- 1.7/bom-1.7.schema.json
+- 1.7/jsf-0.82.schema.json
+- 1.7/spdx.schema.json
+- 1.7/cryptography-defs.schema.json
+
+These files are unmodified copies of the official schemas. They are used only to validate generated CBOMs in tests and CI.
