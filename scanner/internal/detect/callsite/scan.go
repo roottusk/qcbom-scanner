@@ -1,7 +1,6 @@
 package callsite
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -18,32 +17,71 @@ type SourceFile struct {
 
 // ReadSources walks root and parses each matching file.
 func ReadSources(root string, lang Lang, exts []string, skip func(name string) bool) ([]SourceFile, error) {
+	var skipWithReason func(name string) (bool, string)
+	if skip != nil {
+		skipWithReason = func(name string) (bool, string) {
+			if skip(name) {
+				return true, "excluded by detector filter"
+			}
+			return false, ""
+		}
+	}
+	files, _, err := ReadSourcesWithCoverage(root, lang, exts, skipWithReason)
+	return files, err
+}
+
+// ReadSourcesWithCoverage walks root, parses matching files, and records
+// scanned, skipped, truncated, and unreadable file coverage.
+func ReadSourcesWithCoverage(root string, lang Lang, exts []string, skip func(name string) (bool, string)) ([]SourceFile, walk.FileCoverage, error) {
 	files, err := walk.Walk(root, walk.Options{Exts: walk.ExtSet(exts...)})
 	if err != nil {
-		return nil, err
+		return nil, walk.FileCoverage{}, err
 	}
 	var out []SourceFile
+	var cov walk.FileCoverage
 	for _, f := range files {
-		if skip != nil && skip(f.Name) {
-			continue
+		rel := filepath.ToSlash(f.Rel)
+		if skip != nil {
+			if shouldSkip, reason := skip(f.Name); shouldSkip {
+				if reason == "" {
+					reason = "excluded by detector filter"
+				}
+				cov.Skipped = append(cov.Skipped, walk.Entry{
+					Path:   rel,
+					Kind:   "file",
+					Reason: reason,
+				})
+				continue
+			}
 		}
-		data, err := os.ReadFile(f.Abs)
+		res, err := walk.ReadFile(f.Abs)
 		if err != nil {
+			cov.Unreadable = append(cov.Unreadable, walk.Entry{
+				Path:   rel,
+				Kind:   "file",
+				Reason: walk.FormatReadError(err),
+			})
 			continue
 		}
-		if len(data) > 2<<20 {
-			data = data[:2<<20]
+		cov.Scanned = append(cov.Scanned, rel)
+		if res.Truncated {
+			cov.Truncated = append(cov.Truncated, walk.TruncatedEntry{
+				Path:       rel,
+				SizeBytes:  res.SizeBytes,
+				LimitBytes: walk.MaxFileBytes,
+				Reason:     walk.FormatTruncatedReason(res.SizeBytes, walk.MaxFileBytes),
+			})
 		}
-		text := strings.ReplaceAll(string(data), "\r\n", "\n")
+		text := strings.ReplaceAll(string(res.Data), "\r\n", "\n")
 		text = strings.ReplaceAll(text, "\r", "\n")
 		out = append(out, SourceFile{
-			Rel:   filepath.ToSlash(f.Rel),
+			Rel:   rel,
 			Abs:   f.Abs,
 			Text:  text,
 			Parse: Parse(text, lang),
 		})
 	}
-	return out, nil
+	return out, cov, nil
 }
 
 // StringBindings maps a local name to a string literal assigned in the file.

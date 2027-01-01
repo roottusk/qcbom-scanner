@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/roottusk/qcbom-scanner/scanner/internal/detect/callsite"
+	"github.com/roottusk/qcbom-scanner/scanner/internal/detect/walk"
 	"github.com/roottusk/qcbom-scanner/scanner/internal/discovery"
 )
 
@@ -75,9 +76,15 @@ var bcTypes = map[string]callsite.Reading{
 
 // Scan walks .java files under root and emits evidence.
 func (d *Detector) Scan(root string) ([]discovery.Evidence, error) {
-	files, err := callsite.ReadSources(root, callsite.LangJava, []string{".java"}, nil)
+	ev, _, err := d.ScanWithCoverage(root)
+	return ev, err
+}
+
+// ScanWithCoverage walks .java files under root and emits evidence plus file coverage.
+func (d *Detector) ScanWithCoverage(root string) ([]discovery.Evidence, walk.FileCoverage, error) {
+	files, cov, err := callsite.ReadSourcesWithCoverage(root, callsite.LangJava, []string{".java"}, nil)
 	if err != nil {
-		return nil, err
+		return nil, walk.FileCoverage{}, err
 	}
 	repo := filepath.Base(root)
 	var out []discovery.Evidence
@@ -175,7 +182,7 @@ func (d *Detector) Scan(root string) ([]discovery.Evidence, error) {
 			out = append(out, javaEvidence(repo, f.Rel, seq, call, hit, hit.unknown))
 		}
 	}
-	return out, nil
+	return out, cov, nil
 }
 
 type javaHit struct {

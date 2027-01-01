@@ -1,10 +1,10 @@
 package cli
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/roottusk/qcbom-scanner/scanner/internal/report"
 	"github.com/roottusk/qcbom-scanner/scanner/internal/scanrun"
@@ -40,6 +40,7 @@ func runScan(args []string) error {
 	fmt.Printf("scan complete\n")
 	fmt.Printf("  target:   %s\n", target)
 	fmt.Printf("  ruleset:  %s@%s\n", result.Report.RulesetID, result.Report.RulesetVersion)
+	printCoverageSummary(result.Report)
 	fmt.Printf("  findings: %d\n", len(result.Findings))
 	fmt.Printf("  report:   %s\n", result.ReportPath)
 	fmt.Printf("  findings: %s\n", result.FindingsPath)
@@ -48,11 +49,31 @@ func runScan(args []string) error {
 	return nil
 }
 
-func writeFindingsJSON(path string, findings []report.Finding) error {
-	data, err := json.MarshalIndent(findings, "", "  ")
-	if err != nil {
-		return err
+func printCoverageSummary(rep report.Report) {
+	if len(rep.Surfaces) > 0 || len(rep.UnsupportedSurfaces) > 0 {
+		enabled := strings.Join(rep.Surfaces, ", ")
+		if enabled == "" {
+			enabled = "none"
+		}
+		if len(rep.UnsupportedSurfaces) > 0 {
+			unsup := make([]string, 0, len(rep.UnsupportedSurfaces))
+			for _, s := range rep.UnsupportedSurfaces {
+				unsup = append(unsup, s.Surface)
+			}
+			fmt.Printf("  surfaces: %s (unsupported: %s)\n", enabled, strings.Join(unsup, ", "))
+		} else {
+			fmt.Printf("  surfaces: %s\n", enabled)
+		}
 	}
-	data = append(data, '\n')
-	return os.WriteFile(path, data, 0o644)
+	if rep.Coverage != nil {
+		s := rep.Coverage.Summary
+		fmt.Printf("  coverage: %s (scanned=%d, skipped=%d, truncated=%d, unreadable=%d, unsupported=%d)\n",
+			rep.Coverage.Completeness,
+			s.ScannedFiles,
+			s.Skipped,
+			s.TruncatedFiles,
+			s.Unreadable,
+			s.UnsupportedFiles,
+		)
+	}
 }

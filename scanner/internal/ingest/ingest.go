@@ -213,7 +213,7 @@ func Run(ctx context.Context, opts Options) (Summary, error) {
 			Notes: []string{
 				"GitHub ingest scan of a retained local clone.",
 				"Crypto discovery MVP: Python, Java, TS/JS, Go, C# source + lockfile hints.",
-				"Image/binary detectors are stubs (empty).",
+				"Active surfaces: source and lockfile. Image and binary surfaces are unsupported stubs.",
 			},
 		})
 		if err != nil {

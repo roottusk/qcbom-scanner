@@ -2,7 +2,7 @@
 // report.json, findings.json, cbom.json, and cbom-1.6.json for one local tree.
 //
 // CLI scan/report and GitHub ingest share this path so org inventory uses
-// the same facts, verdicts, and output files as a single-path scan.
+// the same facts, verdicts, coverage, and output files as a single-path scan.
 package scanrun
 
 import (
@@ -45,7 +45,7 @@ type Result struct {
 func DefaultNotes() []string {
 	return []string{
 		"Crypto discovery MVP: Python, Java, TS/JS, Go, C# source + lockfile hints.",
-		"Image/binary detectors are stubs (empty).",
+		"Active surfaces: source and lockfile. Image and binary surfaces are unsupported stubs.",
 		"compliance_tags are empty in MVP; CNSA packs arrive in an enterprise phase.",
 	}
 }
@@ -67,10 +67,11 @@ func Write(opts Options) (Result, error) {
 	started := time.Now().UTC()
 	rules := nistpqc.New()
 
-	evidence, err := discovery.Run(target, detect.All())
+	scanRes, err := discovery.RunWithCoverage(target, detect.All())
 	if err != nil {
 		return Result{}, err
 	}
+	evidence := scanRes.Evidence
 	if opts.RepoLabel != "" {
 		for i := range evidence {
 			evidence[i].Repo = opts.RepoLabel
@@ -88,18 +89,23 @@ func Write(opts Options) (Result, error) {
 		notes = DefaultNotes()
 	}
 
+	unsupportedSurfaces := report.UnsupportedSurfacesFromDiscovery(scanRes.SurfacesUnsupported)
+	coverage := report.CoverageFromDiscovery(scanRes.Coverage)
+
 	rep := report.Report{
-		SchemaVersion:  report.SchemaVersion,
-		ScannerVersion: opts.ScannerVersion,
-		Mode:           "cli",
-		TargetPath:     target,
-		StartedAt:      started,
-		FinishedAt:     time.Now().UTC(),
-		RulesetID:      rules.ID(),
-		RulesetVersion: rules.Version(),
-		Surfaces:       []string{"source", "lockfile", "image", "binary"},
-		Findings:       findings,
-		Notes:          notes,
+		SchemaVersion:       report.SchemaVersion,
+		ScannerVersion:      opts.ScannerVersion,
+		Mode:                "cli",
+		TargetPath:          target,
+		StartedAt:           started,
+		FinishedAt:          time.Now().UTC(),
+		RulesetID:           rules.ID(),
+		RulesetVersion:      rules.Version(),
+		Surfaces:            scanRes.SurfacesEnabled,
+		UnsupportedSurfaces: unsupportedSurfaces,
+		Coverage:            coverage,
+		Findings:            findings,
+		Notes:               notes,
 	}
 
 	if err := os.MkdirAll(opts.OutDir, 0o755); err != nil {
@@ -114,7 +120,7 @@ func Write(opts Options) (Result, error) {
 	if err := writeFindingsJSON(findingsPath, findings); err != nil {
 		return Result{}, err
 	}
-	cbomPath, cbom16Path, err := cbom.WriteFiles(opts.OutDir, cbomOptions(target, opts), findings)
+	cbomPath, cbom16Path, err := cbom.WriteFiles(opts.OutDir, cbomOptions(target, opts, rep), findings)
 	if err != nil {
 		return Result{}, err
 	}
@@ -129,16 +135,19 @@ func Write(opts Options) (Result, error) {
 	}, nil
 }
 
-func cbomOptions(target string, opts Options) cbom.Options {
+func cbomOptions(target string, opts Options, rep report.Report) cbom.Options {
 	name := strings.TrimSpace(opts.RepoLabel)
 	if name == "" {
 		name = filepath.Base(target)
 	}
 	return cbom.Options{
-		TargetName:     name,
-		TargetVersion:  gitHEAD(target),
-		ScanRoot:       target,
-		ScannerVersion: opts.ScannerVersion,
+		TargetName:          name,
+		TargetVersion:       gitHEAD(target),
+		ScanRoot:            target,
+		ScannerVersion:      opts.ScannerVersion,
+		SurfacesEnabled:     rep.Surfaces,
+		SurfacesUnsupported: rep.UnsupportedSurfaces,
+		Coverage:            rep.Coverage,
 	}
 }
 

@@ -1,12 +1,28 @@
-// Package walk provides a shared filesystem walker for static detectors.
+// Package walk provides a shared filesystem walker and bounded file reader
+// for static detectors, along with repository inventory helpers for explicit
+// scan coverage reporting.
 package walk
 
 import (
+	"errors"
+	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 )
+
+// MaxFileBytes is the per-file read cap for static scanning (2 MiB).
+// Files larger than this limit have their first MaxFileBytes scanned and are
+// reported in scan coverage as truncated.
+const MaxFileBytes int64 = 2 << 20
+
+// OpenFile opens a file for reading during scans. Tests may override it to
+// simulate read errors reliably even when running as root.
+var OpenFile = func(path string) (*os.File, error) {
+	return os.Open(path)
+}
 
 // Default skip directory names (gitignore-ish).
 var skipDirs = map[string]struct{}{
@@ -23,12 +39,56 @@ var skipDirs = map[string]struct{}{
 	".vscode":      {},
 }
 
+// IsSkippedDir reports whether a directory basename is in the default skip list.
+func IsSkippedDir(name string) bool {
+	_, skip := skipDirs[name]
+	return skip
+}
+
 // File is a relative path + absolute path under a scan root.
 type File struct {
 	Rel  string
 	Abs  string
 	Ext  string
 	Name string
+}
+
+// Entry records a single repo-relative path omitted or unreadable during a scan.
+type Entry struct {
+	Path   string
+	Kind   string // file | dir | symlink | other
+	Reason string
+}
+
+// TruncatedEntry records a scanned file whose content exceeded MaxFileBytes.
+type TruncatedEntry struct {
+	Path       string
+	SizeBytes  int64
+	LimitBytes int64
+	Reason     string
+}
+
+// FileCoverage holds per-detector file scan outcomes.
+type FileCoverage struct {
+	Scanned    []string
+	Skipped    []Entry
+	Truncated  []TruncatedEntry
+	Unreadable []Entry
+}
+
+// TreeInventory is the result of walking a repository root once to inventory
+// regular files, skipped directories/special entries, and walk errors.
+type TreeInventory struct {
+	RegularFiles []File
+	Skipped      []Entry
+	Unreadable   []Entry
+}
+
+// ReadResult is the bounded read output for one file.
+type ReadResult struct {
+	Data      []byte
+	SizeBytes int64
+	Truncated bool
 }
 
 // Options controls which files are yielded.
@@ -53,7 +113,7 @@ func Walk(root string, opt Options) ([]File, error) {
 		}
 		name := d.Name()
 		if d.IsDir() {
-			if _, skip := skipDirs[name]; skip {
+			if path != root && IsSkippedDir(name) {
 				return filepath.SkipDir
 			}
 			return nil
@@ -86,31 +146,165 @@ func Walk(root string, opt Options) ([]File, error) {
 			return nil
 		}
 
-		rel, relErr := filepath.Rel(root, path)
-		if relErr != nil {
-			rel = path
-		}
-		rel = filepath.ToSlash(rel)
-		out = append(out, File{Rel: rel, Abs: path, Ext: ext, Name: name})
+		out = append(out, File{Rel: relPath(root, path), Abs: path, Ext: ext, Name: name})
 		return nil
 	})
 	return out, err
 }
 
+// Inventory walks root and records all regular files, excluded directories,
+// non-regular entries, and unreadable entries with repo-relative paths.
+func Inventory(root string) (TreeInventory, error) {
+	var inv TreeInventory
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, walkErr error) error {
+		rel := relPath(root, path)
+		if walkErr != nil {
+			kind := "file"
+			if d != nil && d.IsDir() {
+				kind = "dir"
+			}
+			inv.Unreadable = append(inv.Unreadable, Entry{
+				Path:   rel,
+				Kind:   kind,
+				Reason: FormatReadError(walkErr),
+			})
+			if d != nil && d.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if path == root {
+			return nil
+		}
+		name := d.Name()
+		if d.IsDir() {
+			if IsSkippedDir(name) {
+				inv.Skipped = append(inv.Skipped, Entry{
+					Path:   rel,
+					Kind:   "dir",
+					Reason: "excluded directory (default skip list)",
+				})
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !d.Type().IsRegular() {
+			kind := nonRegularKind(d.Type())
+			inv.Skipped = append(inv.Skipped, Entry{
+				Path:   rel,
+				Kind:   kind,
+				Reason: fmt.Sprintf("non-regular file (%s)", kind),
+			})
+			return nil
+		}
+		ext := strings.ToLower(filepath.Ext(name))
+		inv.RegularFiles = append(inv.RegularFiles, File{
+			Rel:  rel,
+			Abs:  path,
+			Ext:  ext,
+			Name: name,
+		})
+		return nil
+	})
+	return inv, err
+}
+
+// ReadFile reads up to MaxFileBytes from path and reports whether the file was
+// truncated along with its full size in bytes when available.
+func ReadFile(path string) (ReadResult, error) {
+	f, err := OpenFile(path)
+	if err != nil {
+		return ReadResult{}, err
+	}
+	defer f.Close()
+
+	var statSize int64
+	if info, err := f.Stat(); err == nil {
+		statSize = info.Size()
+	}
+
+	buf, err := io.ReadAll(io.LimitReader(f, MaxFileBytes+1))
+	if err != nil {
+		return ReadResult{}, err
+	}
+	if int64(len(buf)) > MaxFileBytes {
+		size := statSize
+		if int64(len(buf)) > size {
+			size = int64(len(buf))
+		}
+		return ReadResult{
+			Data:      buf[:MaxFileBytes],
+			SizeBytes: size,
+			Truncated: true,
+		}, nil
+	}
+	size := int64(len(buf))
+	if statSize > size {
+		size = statSize
+	}
+	return ReadResult{
+		Data:      buf,
+		SizeBytes: size,
+		Truncated: false,
+	}, nil
+}
+
+// CheckReadable tests whether path can be opened for reading without loading
+// its bytes into memory.
+func CheckReadable(path string) error {
+	f, err := OpenFile(path)
+	if err != nil {
+		return err
+	}
+	return f.Close()
+}
+
 // ReadLines returns non-stripped source lines (kept for line numbers).
 func ReadLines(path string) ([]string, error) {
-	data, err := os.ReadFile(path)
+	res, err := ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
-	// Cap huge files for MVP safety.
-	if len(data) > 2<<20 {
-		data = data[:2<<20]
-	}
+	return SplitLines(res.Data), nil
+}
+
+// SplitLines normalizes CRLF/CR newlines and splits text into lines.
+func SplitLines(data []byte) []string {
 	text := string(data)
 	text = strings.ReplaceAll(text, "\r\n", "\n")
 	text = strings.ReplaceAll(text, "\r", "\n")
-	return strings.Split(text, "\n"), nil
+	return strings.Split(text, "\n")
+}
+
+// FormatReadError produces a portable read-error reason without leaking host
+// absolute paths from *os.PathError or *os.LinkError.
+func FormatReadError(err error) string {
+	if err == nil {
+		return ""
+	}
+	var pathErr *os.PathError
+	if errors.As(err, &pathErr) && pathErr.Err != nil {
+		return "read error: " + pathErr.Err.Error()
+	}
+	var linkErr *os.LinkError
+	if errors.As(err, &linkErr) && linkErr.Err != nil {
+		return "read error: " + linkErr.Err.Error()
+	}
+	return "read error: " + err.Error()
+}
+
+// FormatTruncatedReason describes a file exceeding MaxFileBytes.
+func FormatTruncatedReason(sizeBytes, limitBytes int64) string {
+	return fmt.Sprintf("file exceeds 2 MiB scan limit (%d bytes; scanned first %d bytes)", sizeBytes, limitBytes)
+}
+
+// FormatUnsupportedReason describes a file not matched by any active detector.
+func FormatUnsupportedReason(ext string) string {
+	ext = strings.ToLower(strings.TrimSpace(ext))
+	if ext == "" {
+		return "unsupported file type (no matching detector)"
+	}
+	return fmt.Sprintf("unsupported file extension %q (no active detector)", ext)
 }
 
 // ExtSet builds an extension set from a list like ".py", ".pyi".
@@ -130,4 +324,29 @@ func NameSet(names ...string) map[string]struct{} {
 		m[strings.ToLower(n)] = struct{}{}
 	}
 	return m
+}
+
+func relPath(root, path string) string {
+	rel, err := filepath.Rel(root, path)
+	if err != nil {
+		rel = filepath.Base(path)
+	}
+	rel = filepath.ToSlash(rel)
+	rel = strings.TrimPrefix(rel, "./")
+	return rel
+}
+
+func nonRegularKind(mode fs.FileMode) string {
+	switch {
+	case mode&fs.ModeSymlink != 0:
+		return "symlink"
+	case mode&fs.ModeNamedPipe != 0:
+		return "fifo"
+	case mode&fs.ModeSocket != 0:
+		return "socket"
+	case mode&fs.ModeDevice != 0:
+		return "device"
+	default:
+		return "other"
+	}
 }

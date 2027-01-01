@@ -47,6 +47,12 @@ func (d *Detector) Surface() discovery.Surface { return discovery.SurfaceLockfil
 
 // Scan looks at npm/pip/Maven/NuGet-style manifests.
 func (d *Detector) Scan(root string) ([]discovery.Evidence, error) {
+	ev, _, err := d.ScanWithCoverage(root)
+	return ev, err
+}
+
+// ScanWithCoverage looks at npm/pip/Maven/NuGet-style manifests and records file coverage.
+func (d *Detector) ScanWithCoverage(root string) ([]discovery.Evidence, walk.FileCoverage, error) {
 	files, err := walk.Walk(root, walk.Options{
 		Exts: walk.ExtSet(".csproj"),
 		Names: walk.NameSet(
@@ -69,18 +75,34 @@ func (d *Detector) Scan(root string) ([]discovery.Evidence, error) {
 		),
 	})
 	if err != nil {
-		return nil, err
+		return nil, walk.FileCoverage{}, err
 	}
 	repo := filepath.Base(root)
 	var out []discovery.Evidence
+	var cov walk.FileCoverage
 	seq := 0
 	seen := map[string]struct{}{}
 
 	for _, f := range files {
-		lines, err := walk.ReadLines(f.Abs)
+		res, err := walk.ReadFile(f.Abs)
 		if err != nil {
+			cov.Unreadable = append(cov.Unreadable, walk.Entry{
+				Path:   f.Rel,
+				Kind:   "file",
+				Reason: walk.FormatReadError(err),
+			})
 			continue
 		}
+		cov.Scanned = append(cov.Scanned, f.Rel)
+		if res.Truncated {
+			cov.Truncated = append(cov.Truncated, walk.TruncatedEntry{
+				Path:       f.Rel,
+				SizeBytes:  res.SizeBytes,
+				LimitBytes: walk.MaxFileBytes,
+				Reason:     walk.FormatTruncatedReason(res.SizeBytes, walk.MaxFileBytes),
+			})
+		}
+		lines := walk.SplitLines(res.Data)
 		textLower := strings.ToLower(strings.Join(lines, "\n"))
 		for _, h := range hints {
 			needle := strings.ToLower(h.needle)
@@ -116,7 +138,7 @@ func (d *Detector) Scan(root string) ([]discovery.Evidence, error) {
 			})
 		}
 	}
-	return out, nil
+	return out, cov, nil
 }
 
 func findLine(lines []string, needle string) (int, string) {

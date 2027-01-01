@@ -10,7 +10,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -112,25 +111,50 @@ var goAPIs = []goAPI{
 
 // Scan walks .go files under root and emits evidence.
 func (d *Detector) Scan(root string) ([]discovery.Evidence, error) {
+	ev, _, err := d.ScanWithCoverage(root)
+	return ev, err
+}
+
+// ScanWithCoverage walks .go files under root and emits evidence plus file coverage.
+func (d *Detector) ScanWithCoverage(root string) ([]discovery.Evidence, walk.FileCoverage, error) {
 	files, err := walk.Walk(root, walk.Options{Exts: walk.ExtSet(".go")})
 	if err != nil {
-		return nil, err
+		return nil, walk.FileCoverage{}, err
 	}
 	repo := filepath.Base(root)
 	var out []discovery.Evidence
+	var cov walk.FileCoverage
 	seq := 0
 	for _, f := range files {
-		evs := scanGoFile(repo, f.Rel, f.Abs, &seq)
+		res, err := walk.ReadFile(f.Abs)
+		if err != nil {
+			cov.Unreadable = append(cov.Unreadable, walk.Entry{
+				Path:   f.Rel,
+				Kind:   "file",
+				Reason: walk.FormatReadError(err),
+			})
+			continue
+		}
+		cov.Scanned = append(cov.Scanned, f.Rel)
+		if res.Truncated {
+			cov.Truncated = append(cov.Truncated, walk.TruncatedEntry{
+				Path:       f.Rel,
+				SizeBytes:  res.SizeBytes,
+				LimitBytes: walk.MaxFileBytes,
+				Reason:     walk.FormatTruncatedReason(res.SizeBytes, walk.MaxFileBytes),
+			})
+		}
+		evs := scanGoSource(repo, f.Rel, res.Data, &seq)
 		out = append(out, evs...)
 	}
-	return out, nil
+	return out, cov, nil
 }
 
-func scanGoFile(repo, rel, abs string, seq *int) []discovery.Evidence {
+func scanGoSource(repo, rel string, data []byte, seq *int) []discovery.Evidence {
 	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, abs, nil, parser.SkipObjectResolution)
+	file, err := parser.ParseFile(fset, rel, data, parser.SkipObjectResolution)
 	if err != nil {
-		return scanGoFallback(repo, rel, abs, seq)
+		return scanGoFallback(repo, rel, data, seq)
 	}
 	aliases := goAliases(file)
 	var out []discovery.Evidence
@@ -371,11 +395,7 @@ func hashFromPkg(sel *ast.SelectorExpr) string {
 	return ""
 }
 
-func scanGoFallback(repo, rel, abs string, seq *int) []discovery.Evidence {
-	data, err := os.ReadFile(abs)
-	if err != nil {
-		return nil
-	}
+func scanGoFallback(repo, rel string, data []byte, seq *int) []discovery.Evidence {
 	parsed := callsite.Parse(string(data), callsite.LangGo)
 	var out []discovery.Evidence
 	for _, call := range parsed.Calls {
