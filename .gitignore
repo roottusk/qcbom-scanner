@@ -17,6 +17,8 @@ ui/.vite/
 out/
 scanner/out/
 *.cbom.json
+cbom.json
+cbom-1.6.json
 report.json
 findings.json
 inventory-summary.json

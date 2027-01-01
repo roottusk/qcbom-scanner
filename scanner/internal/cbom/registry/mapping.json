@@ -8,10 +8,22 @@
   },
   "entries": [
     {
-      "localNames": ["RSA", "RS256", "RS384", "RS512"],
+      "localNames": ["RS256", "RS384", "RS512", "SHA256withRSA", "SHA384withRSA", "SHA512withRSA", "SHA1withRSA"],
       "family": "RSASSA-PKCS1",
       "patternHint": "RSA-PKCS1-1.5[-{hashAlgorithm}][-{keyLength}]",
-      "note": "Detectors often emit bare RSA / JWT RS*; registry has no plain RSA family, so MVP maps to RSASSA-PKCS1 (PKCS#1 v1.5 signatures)."
+      "note": "JWT RS* and *withRSA name a PKCS#1 v1.5 signature. Bare RSA, including generic key generation, is left unmapped so the scheme is not guessed."
+    },
+    {
+      "localNames": ["RSA-OAEP", "RSA-OAEP-256"],
+      "family": "RSAES-OAEP",
+      "patternHint": "RSA-OAEP[-{hashAlgorithm}][-{maskGenAlgorithm}]",
+      "note": "JOSE RSA-OAEP names the encryption scheme."
+    },
+    {
+      "localNames": ["RSA1_5", "RSA-PKCS1", "RSAES-PKCS1"],
+      "family": "RSAES-PKCS1",
+      "patternHint": "RSA-PKCS1-1.5[-{keyLength}]",
+      "note": "JOSE RSA1_5 names PKCS#1 v1.5 encryption."
     },
     {
       "localNames": ["PS256", "PS384", "PS512"],

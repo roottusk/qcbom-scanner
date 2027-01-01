@@ -44,6 +44,7 @@ func runScan(args []string) error {
 	fmt.Printf("  report:   %s\n", result.ReportPath)
 	fmt.Printf("  findings: %s\n", result.FindingsPath)
 	fmt.Printf("  cbom:     %s\n", result.CBOMPath)
+	fmt.Printf("  cbom 1.6: %s\n", result.CBOM16Path)
 	return nil
 }
 

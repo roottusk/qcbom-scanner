@@ -40,7 +40,7 @@ func printUsage() {
 qcbom — Cryptographic Bill of Materials scanner
 
 Usage:
-  qcbom scan   <path> [--out <dir>]   Discover crypto; write report + findings + CBOM
+  qcbom scan   <path> [--out <dir>]   Discover crypto; write report + findings + CBOM (1.7 and 1.6)
   qcbom report <path> [--out <dir>]   Same pipeline with a human summary
   qcbom report --from <report.json>   Summarize an existing report
   qcbom ingest --org NAME             List/clone/scan a GitHub org (public + private if authed)
