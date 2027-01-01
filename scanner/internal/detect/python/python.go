@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/roottusk/qcbom-scanner/scanner/internal/detect/callsite"
+	"github.com/roottusk/qcbom-scanner/scanner/internal/detect/walk"
 	"github.com/roottusk/qcbom-scanner/scanner/internal/discovery"
 )
 
@@ -27,9 +28,15 @@ func (d *Detector) Surface() discovery.Surface { return discovery.SurfaceSource 
 
 // Scan walks .py files under root and emits evidence.
 func (d *Detector) Scan(root string) ([]discovery.Evidence, error) {
-	files, err := callsite.ReadSources(root, callsite.LangPython, []string{".py", ".pyi"}, nil)
+	ev, _, err := d.ScanWithCoverage(root)
+	return ev, err
+}
+
+// ScanWithCoverage walks .py files under root and emits evidence plus file coverage.
+func (d *Detector) ScanWithCoverage(root string) ([]discovery.Evidence, walk.FileCoverage, error) {
+	files, cov, err := callsite.ReadSourcesWithCoverage(root, callsite.LangPython, []string{".py", ".pyi"}, nil)
 	if err != nil {
-		return nil, err
+		return nil, walk.FileCoverage{}, err
 	}
 	repo := filepath.Base(root)
 	var out []discovery.Evidence
@@ -69,7 +76,7 @@ func (d *Detector) Scan(root string) ([]discovery.Evidence, error) {
 			out = append(out, ev)
 		}
 	}
-	return out, nil
+	return out, cov, nil
 }
 
 type pyHit struct {

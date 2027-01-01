@@ -48,8 +48,8 @@ Each scan writes these files in the output directory:
 | File | What it is |
 |------|------------|
 | `findings.json` | Inventory rows: file, line, algorithm, and the migration-planning label |
-| `report.json` | The same findings plus scan metadata |
-| `cbom.json` | A CycloneDX 1.7 CBOM for other tools |
+| `report.json` | The same findings plus scan metadata, active/unsupported surfaces, and explicit scan coverage (scanned, skipped, truncated, unreadable, and unsupported files) |
+| `cbom.json` | A CycloneDX 1.7 CBOM for other tools (with `compositions` recording coverage completeness) |
 | `cbom-1.6.json` | The same inventory as CycloneDX 1.6, for importers that still expect 1.6 |
 
 The CBOM uses a real UUID serial number, repo-relative file and line evidence, and portable target names. Classical public-key rows stay migration-planning inventory.

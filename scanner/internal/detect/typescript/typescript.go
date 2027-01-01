@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/roottusk/qcbom-scanner/scanner/internal/detect/callsite"
+	"github.com/roottusk/qcbom-scanner/scanner/internal/detect/walk"
 	"github.com/roottusk/qcbom-scanner/scanner/internal/discovery"
 )
 
@@ -74,11 +75,20 @@ var joseCtors = map[string]string{
 
 // Scan walks TS/JS files under root.
 func (d *Detector) Scan(root string) ([]discovery.Evidence, error) {
-	files, err := callsite.ReadSources(root, callsite.LangJS, []string{".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"}, func(name string) bool {
-		return strings.HasSuffix(name, ".d.ts")
+	ev, _, err := d.ScanWithCoverage(root)
+	return ev, err
+}
+
+// ScanWithCoverage walks TS/JS files under root and emits evidence plus file coverage.
+func (d *Detector) ScanWithCoverage(root string) ([]discovery.Evidence, walk.FileCoverage, error) {
+	files, cov, err := callsite.ReadSourcesWithCoverage(root, callsite.LangJS, []string{".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"}, func(name string) (bool, string) {
+		if strings.HasSuffix(strings.ToLower(name), ".d.ts") {
+			return true, "excluded TypeScript declaration file (*.d.ts)"
+		}
+		return false, ""
 	})
 	if err != nil {
-		return nil, err
+		return nil, walk.FileCoverage{}, err
 	}
 	repo := filepath.Base(root)
 	var out []discovery.Evidence
@@ -111,7 +121,7 @@ func (d *Detector) Scan(root string) ([]discovery.Evidence, error) {
 			})
 		}
 	}
-	return out, nil
+	return out, cov, nil
 }
 
 type jsHit struct {

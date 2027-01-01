@@ -229,22 +229,118 @@ func TestFixtureCBOMsValidateAgainstOfficialSchemas(t *testing.T) {
 		"clean-nocrrypto",
 		"callsite-crypto",
 	}
+	ruleset := nistpqc.New()
 	for _, name := range fixtures {
 		t.Run(name, func(t *testing.T) {
-			root, findings := findingsFromFixture(t, name)
+			root := filepath.Join(fixturesRoot(t), name)
+			scanRes, err := discovery.RunWithCoverage(root, detect.All())
+			if err != nil {
+				t.Fatalf("scan %s: %v", name, err)
+			}
+			findings := make([]report.Finding, 0, len(scanRes.Evidence))
+			for _, e := range scanRes.Evidence {
+				findings = append(findings, report.FindingFromEvidence(e, ruleset.Evaluate(e.ToFact()), ruleset.ID()))
+			}
+			cov := report.CoverageFromDiscovery(scanRes.Coverage)
+			unsup := report.UnsupportedSurfacesFromDiscovery(scanRes.SurfacesUnsupported)
 			for _, spec := range []string{cbom.Spec16, cbom.Spec17} {
 				doc := cbom.Build(cbom.Options{
-					TargetName:     name,
-					ScanRoot:       root,
-					ScannerVersion: "test",
-					SpecVersion:    spec,
+					TargetName:          name,
+					ScanRoot:            root,
+					ScannerVersion:      "test",
+					SpecVersion:         spec,
+					SurfacesEnabled:     scanRes.SurfacesEnabled,
+					SurfacesUnsupported: unsup,
+					Coverage:            cov,
 				}, findings)
+				if len(doc.Compositions) != 1 || doc.Compositions[0].Aggregate != "incomplete" {
+					t.Fatalf("%s expected incomplete composition, got %+v", spec, doc.Compositions)
+				}
 				if err := cbom.ValidateDocument(doc); err != nil {
 					t.Fatalf("%s: %v", spec, err)
 				}
 				raw, _ := json.Marshal(doc)
 				if strings.Contains(string(raw), root) {
 					t.Fatalf("%s CBOM leaked absolute scan path", spec)
+				}
+			}
+		})
+	}
+}
+
+func TestCBOMCompositionsCompleteness(t *testing.T) {
+	cases := []struct {
+		name        string
+		cov         *report.Coverage
+		unsupported []report.UnsupportedSurface
+		wantAgg     string
+	}{
+		{
+			name: "complete-no-omissions",
+			cov: &report.Coverage{
+				ScannedFiles: []string{"src/app.py"},
+				Summary:      report.CoverageSummary{ScannedFiles: 1},
+			},
+			wantAgg: "complete",
+		},
+		{
+			name: "incomplete-skipped",
+			cov: &report.Coverage{
+				Skipped: []report.CoverageEntry{{Path: "node_modules", Kind: "dir", Reason: "excluded"}},
+			},
+			wantAgg: "incomplete",
+		},
+		{
+			name: "incomplete-truncated",
+			cov: &report.Coverage{
+				TruncatedFiles: []report.TruncatedFile{{Path: "huge.py", SizeBytes: 3 << 20, LimitBytes: 2 << 20, Reason: "exceeds limit"}},
+			},
+			wantAgg: "incomplete",
+		},
+		{
+			name: "incomplete-unreadable",
+			cov: &report.Coverage{
+				Unreadable: []report.CoverageEntry{{Path: "secret.py", Kind: "file", Reason: "read error: permission denied"}},
+			},
+			wantAgg: "incomplete",
+		},
+		{
+			name: "incomplete-unsupported-file",
+			cov: &report.Coverage{
+				UnsupportedFiles: []report.CoverageEntry{{Path: "crypto.c", Kind: "file", Reason: "unsupported"}},
+			},
+			wantAgg: "incomplete",
+		},
+		{
+			name: "incomplete-unsupported-surface",
+			cov: &report.Coverage{
+				ScannedFiles: []string{"src/app.py"},
+				Summary:      report.CoverageSummary{ScannedFiles: 1},
+			},
+			unsupported: []report.UnsupportedSurface{{Surface: "image", Reason: "not implemented"}},
+			wantAgg:     "incomplete",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, spec := range []string{cbom.Spec16, cbom.Spec17} {
+				doc := cbom.Build(cbom.Options{
+					TargetName:          "coverage-test",
+					ScannerVersion:      "test",
+					SpecVersion:         spec,
+					SurfacesEnabled:     []string{"source", "lockfile"},
+					SurfacesUnsupported: tc.unsupported,
+					Coverage:            tc.cov,
+				}, nil)
+				if len(doc.Compositions) != 1 {
+					t.Fatalf("%s expected 1 composition, got %+v", spec, doc.Compositions)
+				}
+				if got := doc.Compositions[0].Aggregate; got != tc.wantAgg {
+					t.Fatalf("%s aggregate=%q want %q", spec, got, tc.wantAgg)
+				}
+				if err := cbom.ValidateDocument(doc); err != nil {
+					t.Fatalf("%s schema validation failed: %v", spec, err)
 				}
 			}
 		})

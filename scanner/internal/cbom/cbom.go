@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -30,13 +31,21 @@ const (
 
 // Document is a CycloneDX CBOM.
 type Document struct {
-	BOMFormat    string       `json:"bomFormat"`
-	SpecVersion  string       `json:"specVersion"`
-	SerialNumber string       `json:"serialNumber"`
-	Version      int          `json:"version"`
-	Metadata     Metadata     `json:"metadata"`
-	Components   []Component  `json:"components"`
-	Dependencies []Dependency `json:"dependencies,omitempty"`
+	BOMFormat    string        `json:"bomFormat"`
+	SpecVersion  string        `json:"specVersion"`
+	SerialNumber string        `json:"serialNumber"`
+	Version      int           `json:"version"`
+	Metadata     Metadata      `json:"metadata"`
+	Components   []Component   `json:"components"`
+	Dependencies []Dependency  `json:"dependencies,omitempty"`
+	Compositions []Composition `json:"compositions,omitempty"`
+}
+
+// Composition documents BOM completeness per CycloneDX compositions.
+type Composition struct {
+	BOMRef     string   `json:"bom-ref,omitempty"`
+	Aggregate  string   `json:"aggregate"`
+	Assemblies []string `json:"assemblies,omitempty"`
 }
 
 // Metadata is CycloneDX metadata.
@@ -63,6 +72,7 @@ type Tool struct {
 // RootComponent is the scanned target.
 type RootComponent struct {
 	Type    string `json:"type"`
+	BOMRef  string `json:"bom-ref,omitempty"`
 	Name    string `json:"name"`
 	Version string `json:"version,omitempty"`
 }
@@ -132,10 +142,13 @@ type Options struct {
 	TargetVersion string
 	// ScanRoot is used only to turn absolute finding paths into relative ones.
 	// It is never written into the CBOM.
-	ScanRoot       string
-	ScannerVersion string
-	SpecVersion    string
-	Notes          []string
+	ScanRoot            string
+	ScannerVersion      string
+	SpecVersion         string
+	Notes               []string
+	SurfacesEnabled     []string
+	SurfacesUnsupported []report.UnsupportedSurface
+	Coverage            *report.Coverage
 }
 
 // Placeholder builds a CycloneDX 1.7 CBOM from findings. Prefer Build when
@@ -274,7 +287,7 @@ func Build(opts Options, findings []report.Finding) Document {
 		comps = append(comps, g.comp)
 	}
 
-	notes := opts.Notes
+	notes := append([]string(nil), opts.Notes...)
 	if len(notes) == 0 {
 		notes = []string{
 			"CycloneDX CBOM of cryptographic assets found by static scan.",
@@ -288,17 +301,59 @@ func Build(opts Options, findings []report.Finding) Document {
 		notes = append(notes, fmt.Sprintf("Unmapped local algorithm names (kept as-is): %v", uniq))
 	}
 
-	props := make([]Property, 0, len(notes))
-	for _, n := range notes {
-		props = append(props, Property{Name: "qcbom:note", Value: n})
-	}
-
 	root := &RootComponent{
-		Type: "application",
-		Name: name,
+		Type:   "application",
+		BOMRef: "target-" + sanitizeRef(name),
+		Name:   name,
 	}
 	if v := strings.TrimSpace(opts.TargetVersion); v != "" {
 		root.Version = v
+	}
+
+	var compositions []Composition
+	if opts.Coverage != nil || len(opts.SurfacesUnsupported) > 0 {
+		agg := compositionAggregate(opts.Coverage, opts.SurfacesUnsupported)
+		compositions = []Composition{{
+			BOMRef:     "composition-scan-coverage",
+			Aggregate:  agg,
+			Assemblies: []string{root.BOMRef},
+		}}
+		if note := coverageNote(agg, opts.Coverage, opts.SurfacesUnsupported); note != "" {
+			notes = append(notes, note)
+		}
+	}
+
+	props := make([]Property, 0, len(notes)+8)
+	for _, n := range notes {
+		props = append(props, Property{Name: "qcbom:note", Value: n})
+	}
+	if len(opts.SurfacesEnabled) > 0 {
+		props = append(props, Property{
+			Name:  "qcbom:surfaces:enabled",
+			Value: strings.Join(opts.SurfacesEnabled, ","),
+		})
+	}
+	if len(opts.SurfacesUnsupported) > 0 {
+		names := make([]string, 0, len(opts.SurfacesUnsupported))
+		for _, s := range opts.SurfacesUnsupported {
+			names = append(names, s.Surface)
+		}
+		props = append(props, Property{
+			Name:  "qcbom:surfaces:unsupported",
+			Value: strings.Join(names, ","),
+		})
+	}
+	if opts.Coverage != nil {
+		agg := compositionAggregate(opts.Coverage, opts.SurfacesUnsupported)
+		counts := coverageCounts(opts.Coverage)
+		props = append(props,
+			Property{Name: "qcbom:coverage:completeness", Value: agg},
+			Property{Name: "qcbom:coverage:scanned_files", Value: strconv.Itoa(counts.ScannedFiles)},
+			Property{Name: "qcbom:coverage:skipped", Value: strconv.Itoa(counts.Skipped)},
+			Property{Name: "qcbom:coverage:truncated_files", Value: strconv.Itoa(counts.TruncatedFiles)},
+			Property{Name: "qcbom:coverage:unreadable", Value: strconv.Itoa(counts.Unreadable)},
+			Property{Name: "qcbom:coverage:unsupported_files", Value: strconv.Itoa(counts.UnsupportedFiles)},
+		)
 	}
 
 	return Document{
@@ -316,8 +371,83 @@ func Build(opts Options, findings []report.Finding) Document {
 			Component:  root,
 			Properties: props,
 		},
-		Components: comps,
+		Components:   comps,
+		Compositions: compositions,
 	}
+}
+
+func coverageCounts(cov *report.Coverage) report.CoverageSummary {
+	if cov == nil {
+		return report.CoverageSummary{}
+	}
+	s := cov.Summary
+	if len(cov.ScannedFiles) > s.ScannedFiles {
+		s.ScannedFiles = len(cov.ScannedFiles)
+	}
+	if len(cov.Skipped) > s.Skipped {
+		s.Skipped = len(cov.Skipped)
+	}
+	if len(cov.TruncatedFiles) > s.TruncatedFiles {
+		s.TruncatedFiles = len(cov.TruncatedFiles)
+	}
+	if len(cov.Unreadable) > s.Unreadable {
+		s.Unreadable = len(cov.Unreadable)
+	}
+	if len(cov.UnsupportedFiles) > s.UnsupportedFiles {
+		s.UnsupportedFiles = len(cov.UnsupportedFiles)
+	}
+	return s
+}
+
+func compositionAggregate(cov *report.Coverage, unsupported []report.UnsupportedSurface) string {
+	if len(unsupported) > 0 {
+		return "incomplete"
+	}
+	if cov == nil {
+		return "unknown"
+	}
+	c := coverageCounts(cov)
+	if c.Skipped > 0 || c.TruncatedFiles > 0 || c.Unreadable > 0 || c.UnsupportedFiles > 0 {
+		return "incomplete"
+	}
+	return "complete"
+}
+
+func coverageNote(aggregate string, cov *report.Coverage, unsupported []report.UnsupportedSurface) string {
+	if aggregate == "complete" {
+		return "Scan coverage is complete across enabled surfaces (no skipped, truncated, unreadable, or unsupported files)."
+	}
+	var reasons []string
+	if cov != nil {
+		c := coverageCounts(cov)
+		if c.Skipped > 0 {
+			reasons = append(reasons, fmt.Sprintf("%d skipped", c.Skipped))
+		}
+		if c.TruncatedFiles > 0 {
+			reasons = append(reasons, fmt.Sprintf("%d truncated (>2 MiB)", c.TruncatedFiles))
+		}
+		if c.Unreadable > 0 {
+			reasons = append(reasons, fmt.Sprintf("%d unreadable", c.Unreadable))
+		}
+		if c.UnsupportedFiles > 0 {
+			label := "unsupported files"
+			if c.UnsupportedFiles == 1 {
+				label = "unsupported file"
+			}
+			reasons = append(reasons, fmt.Sprintf("%d %s", c.UnsupportedFiles, label))
+		}
+	}
+	if len(unsupported) > 0 {
+		names := make([]string, 0, len(unsupported))
+		for _, s := range unsupported {
+			names = append(names, s.Surface)
+		}
+		reasons = append(reasons, "unsupported surfaces: "+strings.Join(names, ", "))
+	}
+	if len(reasons) == 0 {
+		return "Scan coverage completeness is " + aggregate + "."
+	}
+	return "Scan coverage is incomplete (" + strings.Join(reasons, "; ") + ")."
 }
 
 // WriteJSON writes a pretty-printed CBOM document.

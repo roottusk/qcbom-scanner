@@ -23,7 +23,7 @@ Windows: `go build -o bin\qcbom.exe .\cmd\qcbom`
 ./bin/qcbom scan ./testdata/fixtures/python-rsa --out ./out/python-rsa
 ```
 
-The output directory gets `report.json`, `findings.json`, `cbom.json` (CycloneDX 1.7), and `cbom-1.6.json` (CycloneDX 1.6). The CBOM is a portable crypto inventory: UUID serial number, occurrence file and line, and no absolute local scan path.
+The output directory gets `report.json`, `findings.json`, `cbom.json` (CycloneDX 1.7), and `cbom-1.6.json` (CycloneDX 1.6). `report.json` records active vs unsupported surfaces and explicit repo-relative scan coverage (scanned, skipped, truncated >2 MiB, unreadable, and unsupported files). The CBOM is a portable crypto inventory with a UUID serial number, repo-relative occurrence file and line, CycloneDX `compositions` for coverage completeness, and no absolute local scan path.
 
 `findings.json` is the list to read first. Each row has a file, a line, an algorithm name, and a label such as migration debt, inventory note, or unclassified.
 

@@ -6,13 +6,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
-	"github.com/roottusk/qcbom-scanner/scanner/internal/cbom"
-	"github.com/roottusk/qcbom-scanner/scanner/internal/detect"
-	"github.com/roottusk/qcbom-scanner/scanner/internal/discovery"
 	"github.com/roottusk/qcbom-scanner/scanner/internal/report"
-	nistpqc "github.com/roottusk/qcbom-scanner/scanner/internal/rules/nist_pqc"
+	"github.com/roottusk/qcbom-scanner/scanner/internal/scanrun"
 )
 
 func runReport(args []string) error {
@@ -33,61 +29,29 @@ func runReport(args []string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := os.Stat(target); err != nil {
+	info, err := os.Stat(target)
+	if err != nil {
 		return fmt.Errorf("path %q: %w", target, err)
 	}
-
-	started := time.Now().UTC()
-	rules := nistpqc.New()
-	evidence, err := discovery.Run(target, detect.All())
-	if err != nil {
-		return err
+	if !info.IsDir() {
+		return fmt.Errorf("path %q is not a directory", target)
 	}
 
-	findings := make([]report.Finding, 0, len(evidence))
-	for _, ev := range evidence {
-		verdict := rules.Evaluate(ev.ToFact())
-		findings = append(findings, report.FindingFromEvidence(ev, verdict, rules.ID()))
-	}
-
-	rep := report.Report{
-		SchemaVersion:  report.SchemaVersion,
-		ScannerVersion: Version,
-		Mode:           "cli",
+	result, err := scanrun.Write(scanrun.Options{
 		TargetPath:     target,
-		StartedAt:      started,
-		FinishedAt:     time.Now().UTC(),
-		RulesetID:      rules.ID(),
-		RulesetVersion: rules.Version(),
-		Surfaces:       []string{"source", "lockfile", "image", "binary"},
-		Findings:       findings,
+		OutDir:         outDir,
+		ScannerVersion: Version,
 		Notes: []string{
 			"report subcommand: same discovery + nist_pqc pipeline as scan.",
+			"Active surfaces: source and lockfile. Image and binary surfaces are unsupported stubs.",
 		},
-	}
-
-	if err := os.MkdirAll(outDir, 0o755); err != nil {
-		return err
-	}
-	reportPath := filepath.Join(outDir, "report.json")
-	findingsPath := filepath.Join(outDir, "findings.json")
-	if err := report.WriteJSON(reportPath, rep); err != nil {
-		return err
-	}
-	if err := writeFindingsJSON(findingsPath, findings); err != nil {
-		return err
-	}
-	cbomPath, cbom16Path, err := cbom.WriteFiles(outDir, cbom.Options{
-		TargetName:     filepath.Base(target),
-		ScanRoot:       target,
-		ScannerVersion: Version,
-	}, findings)
+	})
 	if err != nil {
 		return err
 	}
 
-	printFindingsSummary(rep)
-	fmt.Printf("\nwrote %s\nwrote %s\nwrote %s\nwrote %s\n", reportPath, findingsPath, cbomPath, cbom16Path)
+	printFindingsSummary(result.Report)
+	fmt.Printf("\nwrote %s\nwrote %s\nwrote %s\nwrote %s\n", result.ReportPath, result.FindingsPath, result.CBOMPath, result.CBOM16Path)
 	return nil
 }
 
@@ -128,6 +92,7 @@ func printFindingsSummary(rep report.Report) {
 	fmt.Printf("QCBOM crypto inventory (schema %s)\n", rep.SchemaVersion)
 	fmt.Printf("  target:   %s\n", rep.TargetPath)
 	fmt.Printf("  ruleset:  %s@%s\n", rep.RulesetID, rep.RulesetVersion)
+	printCoverageSummary(rep)
 	fmt.Printf("  findings: %d\n\n", len(rep.Findings))
 	for _, f := range rep.Findings {
 		line := "?"
